@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IITP_MAC 수집기</title>
+  <style>
+    :root {
+      --bg:        #0d0d0d;
+      --surface:   #161616;
+      --surface2:  #1e1e1e;
+      --border:    #2a2a2a;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --green:     #4ade80;
+      --green-bg:  #14532d;
+      --amber:     #fbbf24;
+      --red:       #f87171;
+      --blue:      #60a5fa;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* macOS draws the traffic lights OVER the content when the title bar is
+       hidden-inset, tucked into the top LEFT corner. The app name therefore
+       lives at the right end of this same band -- put it on the left and the
+       close/minimise buttons sit on top of it. */
+    .titlebar {
+      height: 38px;
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 20px;
+    }
+
+    .titlebar h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.06em;
+    }
+
+    .titlebar .version { font-size: 10px; color: var(--muted); }
+
+    .app {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0 20px 16px;
+      gap: 12px;
+    }
+
+    /* ── Two-column layout ── */
+    .layout {
+      flex: 1;
+      display: flex;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    /* ── Left: collector list ── */
+    .col-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .btn-group { display: flex; gap: 4px; }
+
+    .btn-xs {
+      font-family: inherit;
+      font-size: 10px;
+      padding: 2px 7px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 3px;
+      transition: border-color 0.1s, color 0.1s;
+    }
+    .btn-xs:hover { border-color: var(--green); color: var(--green); }
+
+    .collector-list {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+
+    .collector-list::-webkit-scrollbar { width: 4px; }
+    .collector-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .c-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 11px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.08s;
+    }
+    .c-item:last-child { border-bottom: none; }
+    .c-item:hover { background: var(--surface2); }
+
+    .c-item input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      cursor: pointer;
+      accent-color: var(--green);
+    }
+
+    .c-info { flex: 1; min-width: 0; }
+    .c-id   { font-size: 11px; font-weight: 600; color: var(--text); }
+    .c-desc {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .badge-root {
+      background: rgba(251,191,36,0.08);
+      border: 1px solid rgba(251,191,36,0.25);
+      color: var(--amber);
+    }
+
+    /* ── Collector group headers ── */
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 11px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .group-header:hover { color: var(--green); }
+    .group-header .gh-count { color: var(--text); font-weight: 600; }
+
+    /* ── Right: options + status ── */
+    .col-right {
+      width: 272px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 12px;
+    }
+
+    .card-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .field { margin-bottom: 8px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field > label {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .input-row { display: flex; gap: 4px; }
+
+    input[type="text"] {
+      flex: 1;
+      font-family: inherit;
+      font-size: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 7px;
+      border-radius: 4px;
+      min-width: 0;
+      transition: border-color 0.1s;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--green); }
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    .btn-sm {
+      font-family: inherit;
+      font-size: 10px;
+      padding: 5px 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 4px;
+      white-space: nowrap;
+      transition: border-color 0.1s, color 0.1s;
+    }
+    .btn-sm:hover { border-color: var(--green); color: var(--green); }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      margin-bottom: 5px;
+      padding: 1px 0;
+    }
+    .check-row:last-child { margin-bottom: 0; }
+    .check-row input[type="checkbox"] { accent-color: var(--green); cursor: pointer; }
+    .check-row span { font-size: 11px; color: var(--text); }
+
+    /* ── Run button ── */
+    .btn-run {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 9px;
+      background: var(--green-bg);
+      border: 1px solid var(--green);
+      color: var(--green);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-run:hover:not(:disabled) { background: var(--green); color: #000; }
+    .btn-run:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Status card ── */
+    .status-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .progress-track {
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      border-radius: 2px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-label {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .log-scroll {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 10px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .log-scroll::-webkit-scrollbar { width: 3px; }
+    .log-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .log-line.ok    { color: var(--green); }
+    .log-line.fail  { color: var(--red);   }
+    .log-line.info  { color: var(--blue);  }
+
+    .result-banner {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 4px;
+      font-size: 10px;
+      line-height: 1.5;
+      display: none;
+    }
+    .result-banner.ok   { background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.25); color:var(--green); }
+    .result-banner.fail { background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:var(--red); }
+
+    /* ── Privilege modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      width: 380px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-title {
+      font-size: 13px; font-weight: 700;
+      color: var(--text);
+    }
+    .priv-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      font-size: 11px;
+    }
+    .priv-item .icon { font-size: 14px; flex-shrink: 0; }
+    .priv-item .label { flex: 1; }
+    .priv-item .label strong { display: block; color: var(--text); }
+    .priv-item .label span  { color: var(--muted); font-size: 10px; }
+    .priv-item .status { font-size: 10px; font-weight: 600; }
+    .priv-item.ok  .status { color: var(--green); }
+    .priv-item.bad .status { color: var(--red);   }
+    .priv-item.ok  { border-color: rgba(74,222,128,0.2); }
+    .priv-item.bad { border-color: rgba(248,113,113,0.2); }
+    .modal-actions {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .btn-modal {
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      padding: 8px 12px; border-radius: 5px; cursor: pointer;
+      transition: opacity 0.15s;
+      text-align: center;
+    }
+    .btn-modal:hover { opacity: 0.85; }
+    .btn-modal.primary {
+      background: var(--green-bg); border: 1px solid var(--green); color: var(--green);
+    }
+    .btn-modal.secondary {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-modal.skip {
+      background: transparent; border: none; color: var(--muted); font-weight: 400;
+    }
+
+    /* ── Anti-forensic tool editor ── */
+    .modal-box.wide { width: 560px; max-height: 80vh; }
+    .af-list {
+      flex: 1; min-height: 120px; max-height: 260px; overflow-y: auto;
+      border: 1px solid var(--border); border-radius: 5px; background: var(--surface2);
+    }
+    .af-row {
+      padding: 7px 10px; font-size: 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    .af-row:last-child { border-bottom: none; }
+    /* Switched off: still listed, because a tool that is not being looked
+       for is worth seeing. Dimmed rather than hidden or moved. */
+    .af-row.off .nm, .af-row.off .cat, .af-row.off .af-paths { opacity: 0.4; }
+    .af-head { display: flex; align-items: center; gap: 8px; }
+    .af-head .spacer { flex: 1; }
+    .af-head input[type="checkbox"] { margin: 0; cursor: pointer; }
+    .af-row .nm { color: var(--text); font-weight: 600; min-width: 120px; }
+    .af-row .cat { color: var(--muted); font-size: 10px; min-width: 115px; }
+    .af-row .tag { font-size: 9px; color: var(--green); }
+    .af-row .tag.off { color: var(--muted); }
+    .af-row button {
+      background: transparent; border: 1px solid var(--border); color: var(--red);
+      font-size: 10px; padding: 2px 7px; border-radius: 4px; cursor: pointer;
+      white-space: nowrap;
+    }
+    .af-row button.ghost { color: var(--muted); }
+    .af-row button.armed { color: var(--red); border-color: var(--red); }
+    .af-paths { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 0 22px; }
+    .af-paths .none { color: var(--muted); font-size: 10px; }
+    .af-paths .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; color: var(--muted);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 3px 1px 6px;
+    }
+    .af-paths .chip b { color: var(--red); font-weight: 400; padding: 0 3px; cursor: pointer; }
+    .af-newpath { display: flex; gap: 5px; margin: 5px 0 0 22px; }
+    .af-newpath input {
+      flex: 1; font-family: inherit; font-size: 10px; padding: 3px 6px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text);
+    }
+    .af-listbar { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--muted); }
+    .af-listbar .spacer { flex: 1; }
+    .af-listbar button {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      font-size: 10px; padding: 3px 9px; border-radius: 4px; cursor: pointer;
+    }
+    .af-add { display: flex; flex-direction: column; gap: 6px; }
+    .af-add .row { display: flex; gap: 6px; }
+    .af-add input, .af-add select, .af-add textarea {
+      font-family: inherit; font-size: 11px; padding: 6px 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text);
+    }
+    .af-add input { flex: 1; }
+    .af-add select { min-width: 150px; }
+    .af-add textarea { width: 100%; resize: vertical; }
+    .af-note { font-size: 10px; color: var(--muted); line-height: 1.6; }
+    .af-err { font-size: 10px; color: var(--red); min-height: 13px; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Anti-forensic tool editor ──
+       A tool added here is collected and classified like the built-in
+       ten: LoadTargets folds every tool's paths into the collection list,
+       and the analyzer turns its name into a detection keyword. -->
+  <div class="modal-overlay" id="afModal" style="display:none">
+    <div class="modal-box wide">
+      <div class="modal-title">안티포렌식 도구</div>
+      <div class="af-note">
+        여기 등록된 도구의 경로는 수집 대상에 포함되고, 수집된 것은 안티포렌식으로 분류됩니다.
+        도구 <b style="color:var(--text)">이름은 탐지 키워드</b>로도 쓰이므로, 아래에 적지 않은
+        다운로드 기록·앱 목록·FSEvents 에서도 같은 이름을 찾습니다.<br>
+        체크를 <b style="color:var(--text)">끄면 수집과 탐지가 둘 다</b> 꺼집니다 — 그 도구의 경로를
+        모으지 않고, 이름도 찾지 않습니다. 끈 기록은 수집물의 <code>configs-used/</code> 에 남아
+        분석기가 그대로 따릅니다. <b style="color:var(--text)">삭제</b>는 기록이 남지 않으므로,
+        되돌릴 생각이면 끄기를 쓰십시오.
+      </div>
+      <div class="af-list" id="afList"></div>
+      <div class="af-listbar">
+        <span class="spacer"></span>
+        <button onclick="afRestore()">기본 제공 도구 복원</button>
+      </div>
+
+      <div class="af-add">
+        <div class="row">
+          <input type="text" id="afName" placeholder="도구 이름 (예: FooWipe)">
+          <select id="afCategory"></select>
+        </div>
+        <textarea id="afPaths" rows="3" spellcheck="false"
+          placeholder="수집할 경로, 한 줄에 하나&#10;~/Library/Application Support/FooWipe&#10;~/Library/Preferences/*foowipe*.plist"></textarea>
+        <div class="af-err" id="afErr"></div>
+        <div class="row">
+          <button class="btn-modal primary" style="flex:1" onclick="afAdd()">추가</button>
+          <button class="btn-modal secondary" style="flex:1" onclick="closeAFModal()">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Privilege Check Modal ── -->
+  <div class="modal-overlay" id="privModal" style="display:none">
+    <div class="modal-box">
+      <div class="modal-title">권한 확인</div>
+
+      <div id="privRoot" class="priv-item">
+        <div class="icon">🔑</div>
+        <div class="label">
+          <strong>관리자 권한 (root)</strong>
+          <span>fsevents, 네트워크 전체 소켓, 시스템 파일 접근</span>
+        </div>
+        <div class="status" id="rootStatus">확인 중…</div>
+      </div>
+
+      <div id="privFDA" class="priv-item">
+        <div class="icon">🗂</div>
+        <div class="label">
+          <strong>전체 디스크 접근 권한 (FDA)</strong>
+          <span>브라우저 기록, KnowledgeC, TCC.db 접근</span>
+        </div>
+        <div class="status" id="fdaStatus">확인 중…</div>
+      </div>
+
+      <div id="privSIP" class="priv-item">
+        <div class="icon">🛡️</div>
+        <div class="label">
+          <strong>SIP (System Integrity Protection)</strong>
+          <span>켜져 있으면 시스템 KnowledgeC 앱 사용 이력 등이 수집되지 않음</span>
+        </div>
+        <div class="status" id="sipStatus">확인 중…</div>
+      </div>
+
+      <div class="modal-actions" id="privActions"></div>
+    </div>
+  </div>
+
+  <div class="titlebar">
+    <h1>IITP_MAC <span style="font-size:13px;color:var(--muted);font-weight:400">수집기</span></h1>
+    <span class="version">v0.2.0</span>
+  </div>
+
+  <div class="app">
+
+    <div class="layout">
+
+      <!-- Collector list -->
+      <div class="col-left">
+        <div class="section-header">
+          <span class="section-label">
+            Collectors&nbsp;
+            <span id="selCount" style="color:var(--text)">0</span>/<span id="totCount">0</span>
+          </span>
+          <div class="btn-group">
+            <button class="btn-xs" onclick="selectAll()">All</button>
+            <button class="btn-xs" onclick="selectNone()">None</button>
+            <button class="btn-xs" onclick="selectNoRoot()">No Root</button>
+          </div>
+        </div>
+        <div class="collector-list" id="collectorList">
+          <div style="padding:18px;color:var(--muted)">Loading collectors…</div>
+        </div>
+      </div>
+
+      <!-- Right panel -->
+      <div class="col-right">
+
+        <!-- Options -->
+        <div class="card">
+          <div class="card-title">Options</div>
+
+          <div class="field">
+            <label>Output Directory</label>
+            <div class="input-row">
+              <input type="text" id="outputDir" placeholder="~/triagectl-output">
+              <button class="btn-sm" onclick="browseDir()">Browse</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Unified Log Period <span style="color:var(--muted)">(비워두면 전체)</span></label>
+            <input type="text" id="logPeriod" placeholder="예: 7d, 24h, 30d" style="width:100%">
+          </div>
+
+        </div>
+
+        <!-- Buttons -->
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button class="btn-run" id="collectBtn" onclick="runCollect()" style="flex:1;">▶ 수집 시작</button>
+        </div>
+
+        <div class="card" style="margin-top:8px">
+          <div class="card-title">안티포렌식 도구</div>
+          <div style="color:var(--muted);font-size:11px;line-height:1.6;margin-bottom:8px">
+            <span id="afSummary">…</span>
+          </div>
+          <button class="btn-modal secondary" style="width:100%" onclick="openAFModal()">도구 추가 / 편집</button>
+        </div>
+
+        <div class="card" style="margin-top:8px">
+          <div style="color:var(--muted);font-size:12px;line-height:1.6">
+            수집이 끝나면 출력 디렉터리를 조사자 머신으로 옮기고
+            <b style="color:var(--text)">IITP_MAC 분석기</b>로 여십시오.
+            분석은 이 기기에서 하지 않습니다.
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div class="card status-card">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-label" id="progressLabel">Idle</div>
+          <div class="log-scroll" id="logScroll"></div>
+          <div class="result-banner" id="resultBanner"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    let allItems = [];
+    let busy = false;
+    let doneCount = 0;
+    let totalCount = 0;
+
+    const GROUP_ORDER  = ['file_targets', 'live_commands', 'unified_logs'];
+    const GROUP_LABELS = {
+      file_targets:  '원본 파일 · collection_targets.json',
+      live_commands: '라이브 명령 · live_commands.json',
+      unified_logs:  '통합 로그',
+    };
+    const itemKey = it => it.collector + '--' + it.id;
+
+    /* ── Privilege Check ── */
+    async function checkPrivileges() {
+      try {
+        const s = await window.go.main.App.CheckPrivileges();
+
+        const rootEl  = document.getElementById('privRoot');
+        const fdaEl   = document.getElementById('privFDA');
+        const sipEl   = document.getElementById('privSIP');
+        const rootSt  = document.getElementById('rootStatus');
+        const fdaSt   = document.getElementById('fdaStatus');
+        const sipSt   = document.getElementById('sipStatus');
+        const actions = document.getElementById('privActions');
+
+        rootEl.className = 'priv-item ' + (s.is_root ? 'ok' : 'bad');
+        rootSt.textContent = s.is_root ? '✓ 획득됨' : `✗ 없음 (UID: ${s.uid})`;
+
+        fdaEl.className  = 'priv-item ' + (s.has_fda ? 'ok' : 'bad');
+        fdaSt.textContent = s.has_fda ? '✓ 획득됨' : '✗ 없음';
+
+        // Inverted from root/FDA: SIP being OFF is the good state for collection.
+        sipEl.className = 'priv-item ' + (s.sip_enabled ? 'bad' : 'ok');
+        sipSt.textContent = s.sip_enabled ? '⚠ 켜져 있음' : '✓ 꺼져 있음';
+
+        const needsAction = !s.is_root || !s.has_fda || s.sip_enabled;
+
+        let html = '';
+        if (!s.is_root) {
+          html += `<button class="btn-modal primary" onclick="requestAdmin()">🔑 관리자 권한으로 재시작</button>`;
+        }
+        if (!s.has_fda) {
+          html += `<button class="btn-modal secondary" onclick="openFDA()">🗂 전체 디스크 접근 권한 열기</button>`;
+        }
+        html += `<button class="btn-modal skip" onclick="closePrivModal()">권한 없이 계속 (일부 수집 제한)</button>`;
+        actions.innerHTML = html;
+
+        if (needsAction) {
+          document.getElementById('privModal').style.display = 'flex';
+        }
+      } catch (e) {
+        console.error('privilege check failed:', e);
+      }
+    }
+
+    async function requestAdmin() {
+      await window.go.main.App.RequestAdminAndRestart();
+    }
+
+    function openFDA() {
+      window.go.main.App.OpenFDASettings();
+    }
+
+    function closePrivModal() {
+      document.getElementById('privModal').style.display = 'none';
+    }
+
+    /* ── Anti-forensic tools ──
+     *
+     * Every row is editable, the built-in ten included: switch the tool off,
+     * delete it, or add and remove the paths collected for it. Off means off
+     * for both halves -- the paths leave the collection list and the name
+     * stops being a detection keyword -- so the row has one checkbox, not
+     * two, and the note above the list says what it does.
+     */
+    async function refreshAFTools() {
+      const list = document.getElementById('afList');
+      const scroll = list.scrollTop;   // editing a row must not jump the list
+      const tools = (await window.go.main.App.ListAFTools()) || [];
+      const mine = tools.filter(t => t.user_added).length;
+      const off = tools.filter(t => t.disabled).length;
+      document.getElementById('afSummary').textContent =
+        `도구 ${tools.length}개` +
+        (mine ? ` · 내가 추가한 것 ${mine}개` : '') +
+        (off ? ` · 꺼둔 것 ${off}개` : '');
+
+      list.innerHTML = '';
+      for (const t of tools) list.appendChild(afRow(t));
+      list.scrollTop = scroll;
+
+      const sel = document.getElementById('afCategory');
+      if (!sel.options.length) {
+        for (const c of (await window.go.main.App.AFCategories()) || []) {
+          const o = document.createElement('option');
+          o.value = c; o.textContent = c;
+          sel.appendChild(o);
+        }
+      }
+    }
+
+    function afRow(t) {
+      const row = document.createElement('div');
+      row.className = 'af-row' + (t.disabled ? ' off' : '');
+
+      const head = document.createElement('div');
+      head.className = 'af-head';
+
+      const on = document.createElement('input');
+      on.type = 'checkbox';
+      on.checked = !t.disabled;
+      on.title = '끄면 이 도구의 경로를 수집하지 않고, 이름도 찾지 않습니다';
+      on.onchange = () => afCall(window.go.main.App.SetAFToolEnabled(t.name, on.checked));
+      head.appendChild(on);
+
+      const nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = t.name;
+      const cat = document.createElement('span');
+      cat.className = 'cat';
+      cat.textContent = t.category;
+      const tag = document.createElement('span');
+      tag.className = 'tag' + (t.disabled ? ' off' : '');
+      tag.textContent = t.disabled ? '사용 안 함' : (t.user_added ? '추가함' : '');
+      const spacer = document.createElement('span');
+      spacer.className = 'spacer';
+      head.appendChild(nm);
+      head.appendChild(cat);
+      head.appendChild(tag);
+      head.appendChild(spacer);
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'ghost';
+      addBtn.textContent = '+ 경로';
+      head.appendChild(addBtn);
+
+      // Deleting leaves nothing behind saying what was removed, so it takes
+      // two clicks. Not window.confirm(): this runs in a webview where a
+      // blocking dialog is not something to rely on.
+      const del = document.createElement('button');
+      del.textContent = '삭제';
+      let armed = null;
+      del.onclick = () => {
+        if (armed) {
+          clearTimeout(armed);
+          afCall(window.go.main.App.RemoveAFTool(t.name));
+          return;
+        }
+        del.textContent = '정말 삭제?';
+        del.className = 'armed';
+        armed = setTimeout(() => {
+          armed = null;
+          del.textContent = '삭제';
+          del.className = '';
+        }, 4000);
+      };
+      head.appendChild(del);
+      row.appendChild(head);
+
+      const paths = document.createElement('div');
+      paths.className = 'af-paths';
+      if ((t.paths || []).length) {
+        for (const p of t.paths) {
+          const chip = document.createElement('span');
+          chip.className = 'chip';
+          chip.appendChild(document.createTextNode(p));
+          const x = document.createElement('b');
+          x.textContent = '✕';
+          x.title = '이 경로를 수집 대상에서 뺍니다';
+          x.onclick = () => afCall(window.go.main.App.RemoveAFToolPath(t.name, p));
+          chip.appendChild(x);
+          paths.appendChild(chip);
+        }
+      } else {
+        const none = document.createElement('span');
+        none.className = 'none';
+        none.textContent = '수집 경로 없음 (이름으로만 탐지)';
+        paths.appendChild(none);
+      }
+      row.appendChild(paths);
+
+      const np = document.createElement('div');
+      np.className = 'af-newpath';
+      np.style.display = 'none';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.spellcheck = false;
+      input.placeholder = '예: ~/Library/Application Support/' + t.name;
+      const ok = document.createElement('button');
+      ok.className = 'ghost';
+      ok.textContent = '추가';
+      const submit = () => afCall(window.go.main.App.AddAFToolPath(t.name, input.value));
+      ok.onclick = submit;
+      input.onkeydown = e => { if (e.key === 'Enter') submit(); };
+      np.appendChild(input);
+      np.appendChild(ok);
+      row.appendChild(np);
+
+      addBtn.onclick = () => {
+        const show = np.style.display === 'none';
+        np.style.display = show ? 'flex' : 'none';
+        if (show) input.focus();
+      };
+      return row;
+    }
+
+    // afCall runs one edit and then re-reads the file, so a row shows what
+    // was written rather than what was clicked -- a rejected edit leaves a
+    // checkbox lying otherwise. The collection list is reloaded too, since
+    // every one of these edits changes what the next run collects.
+    async function afCall(promise) {
+      const err = await promise;
+      document.getElementById('afErr').textContent = err || '';
+      await refreshAFTools();
+      if (!err) await reloadItems();
+      return !err;
+    }
+
+    async function afRestore() {
+      await afCall(window.go.main.App.RestoreAFTools());
+    }
+
+    function openAFModal() {
+      document.getElementById('afErr').textContent = '';
+      document.getElementById('afModal').style.display = 'flex';
+      refreshAFTools();
+    }
+    function closeAFModal() {
+      document.getElementById('afModal').style.display = 'none';
+    }
+
+    async function afAdd() {
+      const name = document.getElementById('afName').value;
+      const category = document.getElementById('afCategory').value;
+      const paths = document.getElementById('afPaths').value.split('\n');
+      if (await afCall(window.go.main.App.AddAFTool(name, category, paths))) {
+        document.getElementById('afName').value = '';
+        document.getElementById('afPaths').value = '';
+      }
+    }
+
+    /* ── Init ── */
+    async function reloadItems() {
+      try {
+        allItems = await window.go.main.App.GetCollectionItems();
+        renderList();
+      } catch (e) {
+        document.getElementById('collectorList').innerHTML =
+          `<div style="padding:18px;color:var(--red)">Failed to load collection items: ${e}</div>`;
+      }
+    }
+
+    async function init() {
+      await checkPrivileges();
+      await reloadItems();
+      await refreshAFTools();
+    }
+
+    /* ── Render grouped item rows ── */
+    function renderList() {
+      const list = document.getElementById('collectorList');
+      list.innerHTML = '';
+
+      GROUP_ORDER.forEach(g => {
+        const groupItems = allItems.filter(i => i.collector === g);
+        if (groupItems.length === 0) return;
+
+        const gh = document.createElement('div');
+        gh.className = 'group-header';
+        gh.innerHTML = `<span>${GROUP_LABELS[g] || g}</span><span class="gh-count">${groupItems.length}</span>`;
+        gh.title = '클릭하여 그룹 전체 선택/해제';
+        gh.onclick = () => toggleGroup(g);
+        list.appendChild(gh);
+
+        groupItems.forEach(it => {
+          const key = itemKey(it);
+          const row = document.createElement('div');
+          row.className = 'c-item';
+          row.innerHTML = `
+            <input type="checkbox" id="chk-${key}" data-collector="${it.collector}" data-id="${it.id}" checked onchange="updateCount()">
+            <div class="c-info">
+              <div class="c-id">${it.id}</div>
+              <div class="c-desc">${it.description}</div>
+            </div>
+            ${it.requires_root ? '<span class="badge badge-root">root</span>' : ''}
+          `;
+          row.onclick = e => {
+            if (e.target.tagName !== 'INPUT') {
+              const cb = document.getElementById('chk-' + key);
+              cb.checked = !cb.checked;
+              updateCount();
+            }
+          };
+          list.appendChild(row);
+        });
+      });
+
+      document.getElementById('totCount').textContent = allItems.length;
+      updateCount();
+    }
+
+    function updateCount() {
+      const n = document.querySelectorAll('.c-item input:checked').length;
+      document.getElementById('selCount').textContent = n;
+    }
+
+    function selectAll()  { document.querySelectorAll('.c-item input').forEach(c => c.checked = true);  updateCount(); }
+    function selectNone() { document.querySelectorAll('.c-item input').forEach(c => c.checked = false); updateCount(); }
+    function selectNoRoot() {
+      allItems.forEach(it => {
+        const cb = document.getElementById('chk-' + itemKey(it));
+        if (cb) cb.checked = !it.requires_root;
+      });
+      updateCount();
+    }
+    function toggleGroup(g) {
+      const boxes = Array.from(document.querySelectorAll(`.c-item input[data-collector="${g}"]`));
+      const anyUnchecked = boxes.some(b => !b.checked);
+      boxes.forEach(b => b.checked = anyUnchecked);
+      updateCount();
+    }
+
+    /* ── Browse directory ── */
+    async function browseDir() {
+      const dir = await window.go.main.App.SelectOutputDir();
+      if (dir) document.getElementById('outputDir').value = dir;
+    }
+
+    /* ── Logging ── */
+    function log(msg, cls = '') {
+      const el = document.getElementById('logScroll');
+      const line = document.createElement('div');
+      line.className = 'log-line' + (cls ? ' ' + cls : '');
+      const t = new Date().toTimeString().slice(0, 8);
+      line.textContent = `[${t}] ${msg}`;
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setProgress(done, total, label) {
+      const pct = total > 0 ? Math.round(done / total * 100) : 0;
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressLabel').textContent =
+        label || (total > 0 ? `${done} / ${total}` : 'Idle');
+    }
+
+    /* ── Collect ── */
+    async function runCollect() {
+      if (busy) return;
+
+      const checked = Array.from(document.querySelectorAll('.c-item input:checked'));
+      if (checked.length === 0) { log('선택된 수집 항목이 없습니다.', 'fail'); return; }
+
+      const targetIDs  = checked.filter(el => el.dataset.collector === 'file_targets').map(el => el.dataset.id);
+      const commandIDs = checked.filter(el => el.dataset.collector === 'live_commands').map(el => el.dataset.id);
+      const collectorList = Array.from(new Set(checked.map(el => el.dataset.collector)));
+
+      busy = true;
+      doneCount = 0;
+      totalCount = collectorList.length; // backend runs 1-3 collectors; progress is per-collector
+
+      document.getElementById('collectBtn').disabled = true;
+      document.getElementById('logScroll').innerHTML = '';
+      document.getElementById('resultBanner').style.display = 'none';
+      setProgress(0, totalCount, '수집 중…');
+
+      const opts = {
+        collectors:  collectorList,
+        target_ids:  targetIDs,
+        command_ids: commandIDs,
+        output_dir:  document.getElementById('outputDir').value.trim(),
+        log_period:  document.getElementById('logPeriod').value.trim(),
+        timeout:     7200,
+        concurrency: 4,
+      };
+
+      window.runtime.EventsOn('collector:start', data => {
+        setProgress(doneCount, totalCount, data.id + '…');
+      });
+      window.runtime.EventsOn('collector:done', data => {
+        doneCount++;
+        const hasErr = data.error && data.error !== '';
+        log(hasErr ? `✗ ${data.id}: ${data.error}` : `✓ ${data.id}: ${data.count} artifacts`,
+            hasErr ? 'fail' : 'ok');
+        setProgress(doneCount, totalCount, '');
+      });
+      window.runtime.EventsOn('log', msg => log(msg, 'info'));
+
+      try {
+        log(`${checked.length}개 항목 수집 시작 (${collectorList.length}개 그룹)…`);
+        const res = await window.go.main.App.Collect(opts);
+
+        const banner = document.getElementById('resultBanner');
+        if (res.error) {
+          banner.className = 'result-banner fail';
+          banner.textContent = `Error: ${res.error}`;
+        } else {
+          banner.className = 'result-banner ok';
+          banner.textContent = `✓ 수집 완료 · ${res.total}개 아티팩트 · ${res.elapsed}\n${res.output_dir}`;
+        }
+        banner.style.display = 'block';
+        setProgress(totalCount, totalCount, '수집 완료');
+
+      } catch (e) {
+        log(`Fatal: ${e}`, 'fail');
+        setProgress(0, 0, 'Error');
+      } finally {
+        busy = false;
+        document.getElementById('collectBtn').disabled = false;
+          window.runtime.EventsOff('collector:start');
+        window.runtime.EventsOff('collector:done');
+        window.runtime.EventsOff('log');
+      }
+    }
+
+    /* ── Generate Report ── */
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>

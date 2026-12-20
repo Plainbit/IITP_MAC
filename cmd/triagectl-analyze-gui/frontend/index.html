@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IITP_MAC 분석기</title>
+  <style>
+    :root {
+      --bg:        #0d0d0d;
+      --surface:   #161616;
+      --surface2:  #1e1e1e;
+      --border:    #2a2a2a;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --green:     #4ade80;
+      --green-bg:  #14532d;
+      --amber:     #fbbf24;
+      --red:       #f87171;
+      --blue:      #60a5fa;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* macOS draws the traffic lights OVER the content when the title bar is
+       hidden-inset, tucked into the top LEFT corner. The app name therefore
+       lives at the right end of this same band -- put it on the left and the
+       close/minimise buttons sit on top of it. */
+    .titlebar {
+      height: 38px;
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 20px;
+    }
+
+    .titlebar h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.06em;
+    }
+
+    .titlebar .version { font-size: 10px; color: var(--muted); }
+
+    .app {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0 20px 16px;
+      gap: 12px;
+    }
+
+    /* ── Two-column layout ── */
+    .layout {
+      flex: 1;
+      display: flex;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    /* ── Left: collector list ── */
+    .col-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .btn-group { display: flex; gap: 4px; }
+
+    .btn-xs {
+      font-family: inherit;
+      font-size: 10px;
+      padding: 2px 7px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 3px;
+      transition: border-color 0.1s, color 0.1s;
+    }
+    .btn-xs:hover { border-color: var(--green); color: var(--green); }
+
+    .collector-list {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+
+    .collector-list::-webkit-scrollbar { width: 4px; }
+    .collector-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .c-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 11px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.08s;
+    }
+    .c-item:last-child { border-bottom: none; }
+    .c-item:hover { background: var(--surface2); }
+
+    .c-item input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      cursor: pointer;
+      accent-color: var(--green);
+    }
+
+    .c-info { flex: 1; min-width: 0; }
+    .c-id   { font-size: 11px; font-weight: 600; color: var(--text); }
+    .c-desc {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .badge-root {
+      background: rgba(251,191,36,0.08);
+      border: 1px solid rgba(251,191,36,0.25);
+      color: var(--amber);
+    }
+
+    /* ── Collector group headers ── */
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 11px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .group-header:hover { color: var(--green); }
+    .group-header .gh-count { color: var(--text); font-weight: 600; }
+
+    /* ── Main: empty-state message, then the spinner ── */
+    .col-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .main-idle, .main-busy {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    .main-idle.show, .main-busy.show { display: flex; }
+
+    .main-msg { color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Right: options + status ── */
+    .col-right {
+      width: 272px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 12px;
+    }
+
+    .card-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .field { margin-bottom: 8px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field > label {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .input-row { display: flex; gap: 4px; }
+
+    input[type="text"] {
+      flex: 1;
+      font-family: inherit;
+      font-size: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 7px;
+      border-radius: 4px;
+      min-width: 0;
+      transition: border-color 0.1s;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--green); }
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    .btn-sm {
+      font-family: inherit;
+      font-size: 10px;
+      padding: 5px 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 4px;
+      white-space: nowrap;
+      transition: border-color 0.1s, color 0.1s;
+    }
+    .btn-sm:hover { border-color: var(--green); color: var(--green); }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      margin-bottom: 5px;
+      padding: 1px 0;
+    }
+    .check-row:last-child { margin-bottom: 0; }
+    .check-row input[type="checkbox"] { accent-color: var(--green); cursor: pointer; }
+    .check-row span { font-size: 11px; color: var(--text); }
+
+    /* ── Run button ── */
+    .btn-run {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 9px;
+      background: var(--green-bg);
+      border: 1px solid var(--green);
+      color: var(--green);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-run:hover:not(:disabled) { background: var(--green); color: #000; }
+    .btn-run:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Status card ── */
+    .status-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .progress-track {
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      border-radius: 2px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-label {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .log-scroll {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 10px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .log-scroll::-webkit-scrollbar { width: 3px; }
+    .log-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .log-line.ok    { color: var(--green); }
+    .log-line.fail  { color: var(--red);   }
+    .log-line.info  { color: var(--blue);  }
+
+    .result-banner {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 4px;
+      font-size: 10px;
+      line-height: 1.5;
+      display: none;
+    }
+    .result-banner.ok   { background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.25); color:var(--green); }
+    .result-banner.fail { background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:var(--red); }
+
+    /* ── Report viewer ──
+       Fills everything below the title bar, which has to stay uncovered:
+       macOS draws the traffic lights over it. The report is its own page
+       with its own dark/light styling, so this wrapper adds none. */
+    #reportView {
+      position: fixed;
+      inset: 38px 0 0 0;
+      background: #fff;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+    }
+    #reportView.show { display: flex; }
+
+    .report-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .report-bar .path {
+      font-size: 10px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      direction: rtl;
+      text-align: left;
+    }
+    #reportFrame { flex: 1; width: 100%; border: 0; background: #fff; }
+
+    /* ── Privilege modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      width: 380px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-title {
+      font-size: 13px; font-weight: 700;
+      color: var(--text);
+    }
+    .priv-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      font-size: 11px;
+    }
+    .priv-item .icon { font-size: 14px; flex-shrink: 0; }
+    .priv-item .label { flex: 1; }
+    .priv-item .label strong { display: block; color: var(--text); }
+    .priv-item .label span  { color: var(--muted); font-size: 10px; }
+    .priv-item .status { font-size: 10px; font-weight: 600; }
+    .priv-item.ok  .status { color: var(--green); }
+    .priv-item.bad .status { color: var(--red);   }
+    .priv-item.ok  { border-color: rgba(74,222,128,0.2); }
+    .priv-item.bad { border-color: rgba(248,113,113,0.2); }
+    .modal-actions {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .btn-modal {
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      padding: 8px 12px; border-radius: 5px; cursor: pointer;
+      transition: opacity 0.15s;
+      text-align: center;
+    }
+    .btn-modal:hover { opacity: 0.85; }
+    .btn-modal.primary {
+      background: var(--green-bg); border: 1px solid var(--green); color: var(--green);
+    }
+    .btn-modal.secondary {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-modal.skip {
+      background: transparent; border: none; color: var(--muted); font-weight: 400;
+    }
+    /* 분석기에는 collector 목록이 없으므로 한 단 레이아웃 */
+    .layout { grid-template-columns: 1fr; }
+  </style>
+</head>
+<body>
+
+  <div class="titlebar">
+    <h1>IITP_MAC <span style="font-size:13px;color:var(--muted);font-weight:400">분석기</span></h1>
+    <span class="version">v0.2.0</span>
+  </div>
+
+  <div class="app">
+
+    <div class="layout">
+
+      <!-- Right panel -->
+      <div class="col-right">
+
+        <!-- Options -->
+        <div class="card">
+          <div class="card-title">Options</div>
+
+          <div class="field">
+            <label>수집물 디렉터리 <span style="color:var(--muted)">(수집기가 만든 폴더)</span></label>
+            <div class="input-row">
+              <input type="text" id="outputDir" placeholder="…/HOSTNAME-YYYYMMDD-HHMMSS">
+              <button class="btn-sm" onclick="browseDir()">Browse</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Buttons -->
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button class="btn-run" id="reportBtn" onclick="runReport()" style="flex:1;background:#2563eb;">📄 보고서 생성</button>
+          <button class="btn-run" id="loadBtn" onclick="loadReport()" style="flex:1;background:#334155;">📂 불러오기</button>
+          <button class="btn-run" id="viewBtn" onclick="openReport()" style="flex:1;background:#334155;display:none;">👁 보고서 보기</button>
+        </div>
+
+        <!-- Status -->
+        <div class="card status-card">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-label" id="progressLabel">Idle</div>
+          <div class="log-scroll" id="logScroll"></div>
+          <div class="result-banner" id="resultBanner"></div>
+        </div>
+
+      </div>
+
+      <!-- Fills the space beside the controls: what to do next when nothing
+           is running, and something that visibly moves while it is. An
+           analysis takes half an hour and the log alone can sit without a
+           new line for minutes at a time. -->
+      <div class="col-main">
+        <div id="mainIdle" class="main-idle">
+          <div class="main-msg" id="mainMsg">Browse 를 눌러 수집 결과 폴더를 선택하세요</div>
+        </div>
+        <div id="mainBusy" class="main-busy">
+          <div class="spinner"></div>
+          <div class="main-msg" id="busyMsg">분석 중…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- The finished report, served out of the collection directory by
+       reportserver.go. Shown here rather than handed to the default
+       browser so the analysis and the thing it produced stay in one
+       window. -->
+  <div id="reportView">
+    <div class="report-bar">
+      <button class="btn-sm" onclick="closeReport()">← 분석기</button>
+      <span class="path" id="reportPath"></span>
+    </div>
+    <iframe id="reportFrame" title="report.html"></iframe>
+  </div>
+
+  <script>
+    'use strict';
+
+    let busy = false;
+    let reportDir = '';
+
+    async function browseDir() {
+      const dir = await window.go.main.App.SelectCollectionDir();
+      if (!dir) return;
+      document.getElementById('outputDir').value = dir;
+      // The "press Browse" line has done its job once a folder is picked.
+      document.getElementById('mainMsg').textContent =
+        '보고서 생성 으로 분석하거나, 이미 분석한 수집물이면 불러오기 를 누르세요';
+    }
+
+    /* 'idle' = what to do next, 'busy' = the spinner. */
+    function setMain(state, label) {
+      document.getElementById('mainIdle').classList.toggle('show', state === 'idle');
+      document.getElementById('mainBusy').classList.toggle('show', state === 'busy');
+      if (label) document.getElementById('busyMsg').textContent = label;
+    }
+    setMain('idle');
+
+    /* ── Logging ── */
+    function log(msg, cls = '') {
+      const el = document.getElementById('logScroll');
+      const line = document.createElement('div');
+      line.className = 'log-line' + (cls ? ' ' + cls : '');
+      const t = new Date().toTimeString().slice(0, 8);
+      line.textContent = `[${t}] ${msg}`;
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setProgress(done, total, label) {
+      const pct = total > 0 ? Math.round(done / total * 100) : 0;
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressLabel').textContent =
+        label || (total > 0 ? `${done} / ${total}` : 'Idle');
+    }
+
+
+    async function runReport() {
+      if (busy) return;
+
+      busy = true;
+      document.getElementById('reportBtn').disabled = true;
+      document.getElementById('loadBtn').disabled = true;
+      document.getElementById('logScroll').innerHTML = '';
+      document.getElementById('resultBanner').style.display = 'none';
+      const dir = document.getElementById('outputDir').value.trim();
+      if (!dir) {
+        alert('수집물 디렉터리를 선택하세요.');
+        busy = false;
+        document.getElementById('reportBtn').disabled = false;
+        document.getElementById('loadBtn').disabled = false;
+        return;
+      }
+      setProgress(0, 1, '보고서 생성 중…');
+      setMain('busy', '분석 중… 수집물 크기에 따라 수십 분 걸립니다');
+
+      window.runtime.EventsOn('log', msg => log(msg, 'info'));
+
+      try {
+        const res = await window.go.main.App.GenerateReport(dir);
+
+        const banner = document.getElementById('resultBanner');
+        if (res.error) {
+          banner.className = 'result-banner fail';
+          banner.textContent = `Error: ${res.error}`;
+        } else {
+          banner.className = 'result-banner ok';
+          banner.textContent = `✓ 보고서 생성 완료 · ${res.elapsed}\n${res.output_dir}`;
+          reportDir = res.output_dir;
+          document.getElementById('viewBtn').style.display = '';
+          openReport();
+        }
+        banner.style.display = 'block';
+        setProgress(1, 1, '완료');
+
+      } catch (e) {
+        log(`Fatal: ${e}`, 'fail');
+        setProgress(0, 0, 'Error');
+      } finally {
+        busy = false;
+        document.getElementById('reportBtn').disabled = false;
+        document.getElementById('loadBtn').disabled = false;
+        setMain('idle');
+        window.runtime.EventsOff('log');
+      }
+    }
+
+    /* Shows the report for a collection that was analyzed before. The
+       parsing is already done and sitting in artifacts.db; only the HTML
+       is built again, so this is the short way back to a report after the
+       analyzer has been closed. */
+    async function loadReport() {
+      if (busy) return;
+      const dir = document.getElementById('outputDir').value.trim();
+      if (!dir) { alert('수집물 디렉터리를 선택하세요.'); return; }
+
+      busy = true;
+      document.getElementById('reportBtn').disabled = true;
+      document.getElementById('loadBtn').disabled = true;
+      document.getElementById('resultBanner').style.display = 'none';
+      document.getElementById('logScroll').innerHTML = '';
+      setProgress(0, 1, '불러오는 중…');
+      setMain('busy', '불러오는 중… 파싱은 건너뛰고 보고서만 다시 그립니다');
+      window.runtime.EventsOn('log', msg => log(msg, 'info'));
+
+      try {
+        const res = await window.go.main.App.OpenCollection(dir);
+        const banner = document.getElementById('resultBanner');
+        if (res.error) {
+          banner.className = 'result-banner fail';
+          banner.textContent = `Error: ${res.error}`;
+          setProgress(0, 0, 'Error');
+        } else {
+          banner.className = 'result-banner ok';
+          banner.textContent = `✓ 불러오기 완료 · ${res.elapsed}\n${res.output_dir}`;
+          reportDir = res.output_dir;
+          document.getElementById('viewBtn').style.display = '';
+          setProgress(1, 1, '완료');
+          openReport();
+        }
+        banner.style.display = 'block';
+      } catch (e) {
+        log(`Fatal: ${e}`, 'fail');
+        setProgress(0, 0, 'Error');
+      } finally {
+        busy = false;
+        document.getElementById('reportBtn').disabled = false;
+        document.getElementById('loadBtn').disabled = false;
+        setMain('idle');
+        window.runtime.EventsOff('log');
+      }
+    }
+
+    /* ── Report viewer ── */
+    function openReport() {
+      if (!reportDir) return;
+      document.getElementById('reportPath').textContent = reportDir + '/report.html';
+      document.getElementById('reportFrame').src = '/report/report.html';
+      document.getElementById('reportView').classList.add('show');
+    }
+
+    function closeReport() {
+      document.getElementById('reportView').classList.remove('show');
+      // Dropped rather than left hidden: the report runs to tens of
+      // megabytes and the webview holds it parsed for as long as the
+      // iframe points at it.
+      document.getElementById('reportFrame').src = 'about:blank';
+    }
+
+  </script>
+</body>
+</html>
