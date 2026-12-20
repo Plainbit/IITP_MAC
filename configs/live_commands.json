@@ -1,0 +1,222 @@
+{
+  "version": "1.0",
+  "commands": [
+    {
+      "id": "sw_vers",
+      "description": "macOS 버전 정보",
+      "args": ["sw_vers"],
+      "requires_root": false
+    },
+    {
+      "id": "system_profiler_hw",
+      "description": "하드웨어 정보",
+      "args": ["system_profiler", "SPHardwareDataType"],
+      "requires_root": false
+    },
+    {
+      "id": "uname",
+      "description": "커널 정보",
+      "args": ["uname", "-a"],
+      "requires_root": false
+    },
+    {
+      "id": "hostname",
+      "description": "호스트명",
+      "args": ["hostname"],
+      "requires_root": false
+    },
+    {
+      "id": "boot_time",
+      "description": "마지막 부팅 시각",
+      "args": ["sysctl", "-n", "kern.boottime"],
+      "requires_root": false
+    },
+    {
+      "id": "spotlight_index_status",
+      "description": "볼륨별 Spotlight 인덱싱 상태",
+      "args": ["mdutil", "-s", "-a"],
+      "requires_root": true
+    },
+    {
+      "id": "localtime_link",
+      "description": "타임존 심볼릭 링크 대상 (/etc/localtime)",
+      "args": ["readlink", "/etc/localtime"],
+      "requires_root": false
+    },
+    {
+      "id": "running_processes",
+      "description": "실행 중인 프로세스",
+      "args": ["ps", "-eo", "pid,ppid,user,pcpu,pmem,comm"],
+      "requires_root": false
+    },
+    {
+      "id": "network_connections",
+      "description": "TCP/UDP 네트워크 연결",
+      "args": ["netstat", "-anv"],
+      "requires_root": false
+    },
+    {
+      "id": "network_interfaces",
+      "description": "네트워크 인터페이스",
+      "args": ["ifconfig", "-a"],
+      "requires_root": false
+    },
+    {
+      "id": "routing_table",
+      "description": "라우팅 테이블",
+      "args": ["netstat", "-nr"],
+      "requires_root": false
+    },
+    {
+      "id": "dns_config",
+      "description": "DNS 설정",
+      "args": ["scutil", "--dns"],
+      "requires_root": false
+    },
+    {
+      "id": "user_accounts",
+      "description": "로컬 사용자 계정",
+      "args": ["dscacheutil", "-q", "user"],
+      "requires_root": false
+    },
+    {
+      "id": "who_sessions",
+      "description": "현재 로그인 세션 (사용자/터미널/시각/원격호스트)",
+      "args": ["who"],
+      "requires_root": false
+    },
+    {
+      "id": "arp_cache",
+      "description": "ARP 캐시",
+      "args": ["arp", "-a"],
+      "requires_root": false
+    },
+    {
+      "id": "open_network_files",
+      "description": "열린 네트워크 파일/소켓",
+      "args": ["lsof", "-i", "-n", "-P"],
+      "requires_root": true
+    },
+    {
+      "id": "gatekeeper_status",
+      "description": "Gatekeeper 상태",
+      "args": ["spctl", "--status"],
+      "requires_root": false
+    },
+    {
+      "id": "sip_status",
+      "description": "SIP 상태",
+      "args": ["csrutil", "status"],
+      "requires_root": false
+    },
+    {
+      "id": "xprotect_version",
+      "description": "XProtect 버전",
+      "args": ["defaults", "read", "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info", "CFBundleShortVersionString"],
+      "requires_root": false
+    },
+    {
+      "id": "firewall_status",
+      "description": "방화벽 상태",
+      "args": ["/usr/libexec/ApplicationFirewall/socketfilterfw", "--getglobalstate"],
+      "requires_root": false
+    },
+    {
+      "id": "firewall_stealth",
+      "description": "방화벽 스텔스 모드",
+      "args": ["/usr/libexec/ApplicationFirewall/socketfilterfw", "--getstealthmode"],
+      "requires_root": false
+    },
+    {
+      "id": "firewall_blockall",
+      "description": "방화벽 전체 차단",
+      "args": ["/usr/libexec/ApplicationFirewall/socketfilterfw", "--getblockall"],
+      "requires_root": false
+    },
+    {
+      "id": "firewall_apps",
+      "description": "방화벽 허용 앱 목록",
+      "args": ["/usr/libexec/ApplicationFirewall/socketfilterfw", "--listapps"],
+      "requires_root": false
+    },
+    {
+      "id": "filevault_status",
+      "description": "FileVault 암호화 상태",
+      "args": ["fdesetup", "status"],
+      "requires_root": false
+    },
+    {
+      "id": "diskutil_apfs",
+      "description": "APFS 볼륨 암호화 정보",
+      "args": ["diskutil", "apfs", "list"],
+      "requires_root": false
+    },
+    {
+      "id": "system_extensions",
+      "description": "시스템 확장 목록",
+      "args": ["systemextensionsctl", "list"],
+      "requires_root": false
+    },
+    {
+      "id": "kernel_extensions",
+      "description": "커널 확장 목록",
+      "args": ["kextstat", "-l"],
+      "requires_root": false
+    },
+    {
+      "id": "user_crontab",
+      "description": "사용자 crontab",
+      "args": ["crontab", "-l"],
+      "requires_root": false
+    },
+    {
+      "id": "login_items_btm",
+      "description": "로그인 항목 (BTM)",
+      "args": ["sfltool", "dumpbtm"],
+      "requires_root": true
+    },
+    {
+      "id": "environment",
+      "description": "환경 변수",
+      "args": ["env"],
+      "requires_root": false
+    },
+    {
+      "id": "installed_apps",
+      "description": "설치된 앱 메타데이터 (버전/수정시각/서명/출처)",
+      "args": ["system_profiler", "-json", "SPApplicationsDataType"],
+      "requires_root": false
+    },
+    {
+      "id": "installed_apps_ctime",
+      "description": "설치된 앱의 inode 변경시각 (mtime/생성일은 복사 시 원본 값이 그대로 보존되는 경우가 실제로 확인되어, 표준 API로 직접 설정할 수 없는 ctime을 대신 수집)",
+      "args": ["find", "/Applications", "/System/Applications", "/System/Applications/Utilities", "-maxdepth", "1", "-name", "*.app", "-exec", "stat", "-f", "%c %N", "{}", "+"],
+      "requires_root": false
+    },
+    {
+      "id": "crash_reports_user",
+      "description": "사용자 크래시 리포트 전체 목록 (생성시각 포함)",
+      "args": ["find", "~/Library/Logs/DiagnosticReports", "-type", "f", "-exec", "stat", "-f", "%B %N", "{}", "+"],
+      "requires_root": false
+    },
+    {
+      "id": "crash_reports_system",
+      "description": "시스템 크래시 리포트 전체 목록 (생성시각 포함)",
+      "args": ["find", "/Library/Logs/DiagnosticReports", "-type", "f", "-exec", "stat", "-f", "%B %N", "{}", "+"],
+      "requires_root": true
+    },
+    {
+      "id": "photos_originals_list",
+      "description": "사진 라이브러리 원본 파일 목록 (파일명/크기/수정시각) -- 실제 파일 내용은 photos_originals 타겟이 별도로 전체 수집",
+      "args": ["find", "~/Pictures/Photos Library.photoslibrary/originals", "~/Pictures/Photos Library.photoslibrary/Masters", "-type", "f", "-exec", "stat", "-f", "%z %m %N", "{}", "+"],
+      "optional_paths": ["~/Pictures/Photos Library.photoslibrary/Masters"],
+      "requires_root": false
+    },
+    {
+      "id": "recent_files",
+      "description": "Downloads/Desktop/Documents 전체 파일 목록 (inode 변경시각/수정시각 둘 다 기록 -- mtime은 다운로드 도구 등에 의해 원본 출처의 시각이 그대로 보존되는 경우가 있어, 이 Mac에 실제로 나타난 시각은 ctime 기준)",
+      "args": ["find", "~/Downloads", "~/Desktop", "~/Documents", "-type", "f", "-exec", "stat", "-f", "%c %m %N", "{}", "+"],
+      "requires_root": false
+    }
+  ]
+}

@@ -1,0 +1,446 @@
+{
+  "version": "1.0",
+  "_tcc_doc": [
+    "TCC 권한 행이 '앱이 실행되었다'는 증거인지 가르는 목록.",
+    "대부분의 TCC 서비스는 앱이 직접 요청해야 행이 생긴다 -- 요청하려면 앱이 돌고 있어야 하므로,",
+    "그런 서비스의 권한 행은 실행 증거다. 실측(90행)에서 auth_reason=2 는 전부 user DB의",
+    "앱 요청형 서비스(MediaLibrary, AppData, Desktop/Documents/DownloadsFolder, FocusStatus,",
+    "RemovableVolumes)에만 나타났다.",
+    "",
+    "아래 목록은 그 예외다: 시스템 설정에 앱을 직접 끌어다 넣는 창구가 있어, 앱이 한 번도",
+    "실행되지 않았어도 행이 생길 수 있는 서비스. 전체 디스크 접근 권한이 대표적이며,",
+    "실측이 이를 뒷받침한다 -- 이 기기의 FDA 7행 중 2행이 auth_value=0(거부)이고,",
+    "Terminal / Recon-ITR / IITP_MAC 는 사용자가 설정에서 넣은 것이다.",
+    "",
+    "이 목록은 macOS 동작에 대한 판단이며 기기로 검증된 것은 FDA 뿐이다.",
+    "확신이 없는 서비스는 '넣는' 쪽으로 판단할 것 -- 목록에 넣으면 install_config 로",
+    "과소평가되지만, 빼면 direct_execution 이 되어 '도구가 실행되었다'고 단정한다.",
+    "포렌식 리포트에서 두 오류는 대가가 다르다.",
+    "검증 방법: 해당 설정 창에 '+' 또는 드래그로 앱을 추가할 수 있으면 예외다."
+  ],
+  "tcc_user_grantable_services": [
+    "kTCCServiceSystemPolicyAllFiles",
+    "kTCCServiceAccessibility",
+    "kTCCServiceDeveloperTool",
+    "kTCCServiceSystemPolicyAppBundles",
+    "kTCCServiceListenEvent",
+    "kTCCServiceScreenCapture",
+    "kTCCServiceEndpointSecurityClient",
+    "kTCCServiceSystemPolicySysAdminFiles"
+  ],
+  "tools": [
+    {
+      "name": "BleachBit",
+      "category": "secure_delete",
+      "name_keywords": [
+        "BleachBit"
+      ],
+      "bundle_id_keywords": [
+        "bleachbit"
+      ],
+      "download_keywords": [
+        "bleachbit"
+      ]
+    },
+    {
+      "name": "Permanent Eraser",
+      "category": "secure_delete",
+      "name_keywords": [
+        "Permanent Eraser"
+      ],
+      "bundle_id_keywords": [
+        "permanenteraser"
+      ],
+      "download_keywords": [
+        "permanent-eraser",
+        "permanenteraser",
+        "edenwaith"
+      ],
+      "collect_targets": [
+        {
+          "id": "permanent_eraser_plist",
+          "description": "Permanent Eraser 환경설정",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "file",
+          "paths": [
+            "~/Library/Preferences/com.edenwaith.permanenteraser.plist"
+          ]
+        },
+        {
+          "id": "permanent_eraser_support",
+          "description": "Permanent Eraser 지원 파일 (파서가 이미 기대하던 경로)",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Application Support/Permanent Eraser"
+          ]
+        },
+        {
+          "id": "permanent_eraser_logs",
+          "description": "Permanent Eraser 로그",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Logs/Permanent Eraser"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "File Shredder",
+      "category": "secure_delete",
+      "name_keywords": [
+        "File Shredder"
+      ],
+      "bundle_id_keywords": [],
+      "download_keywords": [
+        "file-shredder"
+      ]
+    },
+    {
+      "name": "SilentEye",
+      "category": "encryption_hiding",
+      "name_keywords": [
+        "SilentEye"
+      ],
+      "bundle_id_keywords": [
+        "silenteye"
+      ],
+      "download_keywords": [
+        "silenteye"
+      ],
+      "collect_targets": [
+        {
+          "id": "silenteye_plist",
+          "description": "SilentEye 환경설정. 번들 ID를 확인하지 못해 이름으로 글롭한다",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "glob",
+          "paths": [
+            "~/Library/Preferences/*SilentEye*.plist",
+            "~/Library/Preferences/*silenteye*.plist"
+          ]
+        },
+        {
+          "id": "silenteye_support",
+          "description": "SilentEye 지원 파일",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Application Support/SilentEye"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tunnelblick",
+      "category": "network_obfuscation",
+      "name_keywords": [
+        "Tunnelblick"
+      ],
+      "bundle_id_keywords": [
+        "tunnelblick"
+      ],
+      "download_keywords": [
+        "tunnelblick"
+      ],
+      "collect_targets": [
+        {
+          "id": "tunnelblick",
+          "description": "Tunnelblick VPN 설정 및 로그",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Application Support/Tunnelblick/Configurations",
+            "~/Library/Application Support/Tunnelblick/TBLogs",
+            "~/Library/Application Support/Tunnelblick/Logs"
+          ]
+        },
+        {
+          "id": "tunnelblick_plist",
+          "description": "Tunnelblick 환경설정",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "file",
+          "paths": [
+            "~/Library/Preferences/net.tunnelblick.tunnelblick.plist"
+          ]
+        },
+        {
+          "id": "tunnelblick_exports",
+          "description": "Tunnelblick 설정 내보내기. 디렉토리 이름에 타임스탬프가 들어가 글롭이 필요하다 (실측: Desktop 에 2회)",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Desktop/*.tblkSetup",
+            "~/Downloads/*.tblkSetup",
+            "~/Documents/*.tblkSetup"
+          ]
+        },
+        {
+          "id": "tunnelblick_export_archives",
+          "description": "Tunnelblick 설정 내보내기 아카이브",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "glob",
+          "paths": [
+            "~/Desktop/Tunnelblick*.tar.gz",
+            "~/Downloads/Tunnelblick*.tar.gz",
+            "~/Documents/Tunnelblick*.tar.gz"
+          ]
+        },
+        {
+          "id": "tunnelblick_help_cache",
+          "description": "Tunnelblick 도움말 캐시. 설치된 적 있는 버전이 남는다 (실측: 8.0.1 과 8.0.3 둘 다)",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Caches/com.apple.helpd/Generated/Tunnelblick*"
+          ]
+        }
+      ]
+    },
+    {
+      "_doc": "공개 VPN 릴레이 서비스. 클라이언트(Tunnelblick 등)와는 별개 항목으로 둔다 -- 프로필은 어느 OpenVPN 클라이언트에서도 쓸 수 있어, 클라이언트 키워드에 합치면 다른 클라이언트를 쓴 기기에서 잘못 귀속된다. 설치되는 앱이 없으므로 name/bundle 키워드는 비우고, kind 를 service 로 두어 '도구 N종'에 세지 않는다 -- Tunnelblick 을 받고 그 프로필을 받은 것은 획득 두 번이 아니라 한 번이다.",
+      "name": "VPN Gate",
+      "kind": "service",
+      "category": "network_obfuscation",
+      "name_keywords": [],
+      "bundle_id_keywords": [],
+      "download_keywords": [
+        "vpngate",
+        "opengw.net"
+      ],
+      "collect_targets": [
+        {
+          "id": "vpn_profiles",
+          "description": "OpenVPN 프로필 원본. .tblk 안의 사본만으로는 언제 어디서 받았는지가 남지 않는다",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "glob",
+          "paths": [
+            "~/Downloads/*.ovpn",
+            "~/Desktop/*.ovpn",
+            "~/Documents/*.ovpn"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "swiftGuard",
+      "category": "antiforensic_guard",
+      "name_keywords": [
+        "swiftGuard"
+      ],
+      "bundle_id_keywords": [
+        "swiftguard"
+      ],
+      "download_keywords": [
+        "swiftguard"
+      ],
+      "collect_targets": [
+        {
+          "id": "swiftguard_plist",
+          "description": "swiftGuard 환경설정. 번들 ID를 확인하지 못해 이름으로 글롭한다",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "glob",
+          "paths": [
+            "~/Library/Preferences/*swiftGuard*.plist",
+            "~/Library/Preferences/*swiftguard*.plist"
+          ]
+        },
+        {
+          "id": "swiftguard_support",
+          "description": "swiftGuard 지원 파일",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Application Support/swiftGuard"
+          ]
+        },
+        {
+          "id": "swiftguard_logs",
+          "description": "swiftGuard 로그",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Logs/swiftGuard"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CyberChef",
+      "category": "data_manipulation",
+      "name_keywords": [
+        "CyberChef"
+      ],
+      "bundle_id_keywords": [
+        "cyberchef"
+      ],
+      "download_keywords": [
+        "cyberchef"
+      ]
+    },
+    {
+      "name": "OnyX",
+      "category": "privacy_cleaner",
+      "name_keywords": [
+        "OnyX"
+      ],
+      "bundle_id_keywords": [
+        "titanium.onyx"
+      ],
+      "download_keywords": [
+        "onyx"
+      ],
+      "collect_targets": [
+        {
+          "id": "onyx_plist",
+          "description": "OnyX 환경설정",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "file",
+          "paths": [
+            "~/Library/Preferences/com.titanium.OnyX.plist"
+          ]
+        },
+        {
+          "id": "onyx_support",
+          "description": "OnyX 지원 파일 (파서가 이미 기대하던 경로인데 수집 대상에는 없었음)",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Application Support/OnyX"
+          ]
+        },
+        {
+          "id": "onyx_logs",
+          "description": "OnyX 로그",
+          "collector": "af_tool_configs",
+          "permission": "normal",
+          "path_type": "dir",
+          "paths": [
+            "~/Library/Logs/OnyX"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "obfsproxy",
+      "category": "network_obfuscation",
+      "name_keywords": [],
+      "bundle_id_keywords": [
+        "obfsproxy"
+      ],
+      "download_keywords": [
+        "obfsproxy"
+      ]
+    }
+  ],
+  "command_patterns": [
+    {
+      "keywords": [
+        "rm -P",
+        "rm -f -P",
+        "rm -rf -P",
+        "srm ",
+        "secure-delete",
+        "shred "
+      ],
+      "tag": "antiforensic:secure_delete"
+    },
+    {
+      "_note": "'truncate -s 0' 은 대상을 보지 않아서 임시파일을 자른 것도 히스토리 파괴로 잡혔다 (실측: truncate -s 0 /tmp/afe2). 나머지 키워드처럼 대상 경로를 명시한 형태만 남긴다",
+      "keywords": [
+        "> ~/.zsh_history",
+        "> ~/.bash_history",
+        "cat /dev/null >",
+        "truncate -s 0 ~/.zsh_history",
+        "truncate -s 0 ~/.bash_history",
+        "truncate -s 0 $histfile",
+        "rm ~/.zsh_history",
+        "rm -f ~/.zsh_history",
+        "HISTFILE=/dev/null",
+        "unset HISTFILE",
+        "fc -p /dev/null",
+        "set +o history"
+      ],
+      "tag": "antiforensic:history_clear"
+    },
+    {
+      "keywords": [
+        "log config --mode level:off",
+        "log config --mode \"level:off\"",
+        "log config --mode 'level:off'"
+      ],
+      "tag": "antiforensic:log_disable"
+    },
+    {
+      "_note": "'date ' 였는데 시각을 읽기만 하는 date +%s / date -r / date -u 가 전부 걸렸다. 실측에서 이 기기의 date 사용 2건이 모두 date -u 였고 100% 오탐이었다. BSD date 는 -s 가 없고 bare 숫자 인수 형식으로 설정하며 root 가 필요하므로 'sudo date ' 로 좁힌다",
+      "keywords": [
+        "systemsetup -settime",
+        "systemsetup -setdate",
+        "systemsetup -settimezone",
+        "systemsetup -setnetworktimeserver",
+        "systemsetup -setusingnetworktime",
+        "sntp -sS",
+        "sudo date "
+      ],
+      "tag": "antiforensic:time_change"
+    },
+    {
+      "keywords": [
+        "csrutil disable"
+      ],
+      "tag": "antiforensic:sip_disable"
+    },
+    {
+      "_doc": "Gatekeeper 를 전역으로 끄는 명령. --master-disable 은 구형, --global-disable 은 신형 이름이다. spctl --status / --assess 는 조회라서 여기 걸리지 않는다 (키워드가 플래그까지 포함하므로).",
+      "keywords": [
+        "spctl --master-disable",
+        "spctl --global-disable"
+      ],
+      "tag": "antiforensic:gatekeeper_disable"
+    },
+    {
+      "_doc": "파일 하나만 Gatekeeper 검사에서 빼는 명령. 격리 속성(com.apple.quarantine)이 없으면 Gatekeeper 는 그 파일을 검사하지 않는다 -- 전역으로 끌 필요가 없어서 실제로는 이쪽이 훨씬 흔하다. xattr -c 는 격리 속성을 포함해 전부 지우며 xattr -cr 도 이 키워드에 걸린다 (앞쪽 경계만 본다). spctl --add 는 특정 앱을 허용 목록에 넣는다. xattr -p com.apple.quarantine 같은 조회는 걸리지 않는다. 플래그 순서를 바꾼 모든 형태를 다 덮지는 못한다.",
+      "keywords": [
+        "xattr -d com.apple.quarantine",
+        "xattr -rd com.apple.quarantine",
+        "xattr -dr com.apple.quarantine",
+        "xattr -r -d com.apple.quarantine",
+        "xattr -d -r com.apple.quarantine",
+        "xattr -c",
+        "xattr -rc",
+        "xattr -r -c",
+        "spctl --add"
+      ],
+      "tag": "antiforensic:gatekeeper_bypass"
+    },
+    {
+      "keywords": [
+        "obfsproxy",
+        "obfs4proxy"
+      ],
+      "tag": "antiforensic:network_obfuscation"
+    },
+    {
+      "keywords": [
+        "bleachbit "
+      ],
+      "tag": "antiforensic:secure_delete"
+    }
+  ]
+}

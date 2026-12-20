@@ -1,0 +1,132 @@
+{
+  "version": "1.0",
+  "_doc": [
+    "안티포렌식 기록의 증거 등급 분류 규칙.",
+    "각 기록은 아래 rules 중 처음 맞는 규칙의 등급 하나로 분류된다. 맞는 규칙이 없으면 default_class.",
+    "classes 는 기록이 행위를 얼마나 직접 보여 주는지의 순서로 나열한다. 리포트는 이 순서로 정렬한다."
+  ],
+  "classes": [
+    {
+      "id": "direct_execution",
+      "label": "직접 실행",
+      "description": "해당 행위가 실제로 실행되었음을 보이는 증거"
+    },
+    {
+      "id": "direct_state",
+      "label": "직접 상태 변경",
+      "description": "안티포렌식 행위의 결과가 시스템 상태로 관측됨"
+    },
+    {
+      "id": "install_config",
+      "label": "설치/설정",
+      "description": "도구가 설치되었거나 설정·권한이 부여됨"
+    },
+    {
+      "id": "acquisition",
+      "label": "획득",
+      "description": "도구를 내려받은 흔적"
+    },
+    {
+      "id": "filesystem_trace",
+      "label": "파일시스템 흔적",
+      "description": "경로/파일명이 일치할 뿐 행위를 입증하지 않음"
+    },
+    {
+      "id": "reference",
+      "label": "언급",
+      "description": "브라우저 방문 등 단순 언급"
+    }
+  ],
+  "rules": [
+    {
+      "artifact_type": "fs_event",
+      "class": "filesystem_trace",
+      "note": "경로 문자열 일치일 뿐이므로 fsevents가 붙이는 antiforensic:tool_executed 태그보다 우선한다"
+    },
+    {
+      "artifact_type": "recent_file",
+      "path_dir": "Downloads",
+      "class": "acquisition",
+      "note": "Downloads 바로 밑의 도구 설치 파일은 실제 획득 증거다. URL이 남아 있지 않아도 설치 파일이 디스크에 있었다는 사실 자체가 증거이며, mtime 이 내려받기가 끝난 시각이다. 실측에서 permanenteraser.dmg(13:10:27) 10초 뒤에 /Applications 설치(13:10:37), Tunnelblick dmg(13:14:10) 44초 뒤에 설치(13:14:54)가 이어졌다. '바로 밑'이 중요하다 -- 하위 폴더까지 포함하면 Downloads 에 받아둔 git 체크아웃의 소스 파일(tunnelblick.go)이 획득으로 잡힌다"
+    },
+    {
+      "artifact_type": "recent_file",
+      "class": "filesystem_trace",
+      "note": "Downloads 밖의 최근 파일은 경로 문자열 일치일 뿐이다. 같은 OnyX.dmg 라도 ~/Downloads 에 있으면 획득이고, 다른 포렌식 도구의 내보내기 폴더 안에 있으면(실측 30건) 이 기기에서 받은 것이 아니다 -- 위 규칙과 이 규칙을 가르는 것은 경로뿐이다"
+    },
+    {
+      "artifact_type": "safari_history",
+      "class": "reference",
+      "note": "페이지를 본 것은 도구를 얻은 것이 아니다. 브라우저 케이스가 붙이는 antiforensic:tool_downloaded 태그보다 반드시 앞에 와야 하며, 그러지 않으면 다운로드 페이지 방문이 '획득'으로 올라간다 -- 실제로 vpngate.net 방문 6건이 그렇게 잡혔다. 실제 획득은 chrome_download/safari_download 가 따로 담는다"
+    },
+    { "artifact_type": "chrome_history", "class": "reference" },
+    { "artifact_type": "chrome_visit", "class": "reference", "note": "transition 이 typed 면 사용자가 주소를 직접 입력한 것이지만, 그래도 방문은 방문이다" },
+    { "tag_prefix": "antiforensic:secure_delete", "class": "direct_execution" },
+    { "tag_prefix": "antiforensic:history_clear", "class": "direct_execution" },
+    { "tag_prefix": "antiforensic:log_disable", "class": "direct_execution" },
+    {
+      "tag_prefix": "antiforensic:sip_disabled",
+      "class": "direct_state",
+      "note": "관측된 SIP 해제 상태. 'sip_disable'(셸 명령)이 이 태그의 접두사이므로 반드시 그보다 먼저 와야 한다"
+    },
+    { "tag_prefix": "antiforensic:sip_disable", "class": "direct_execution", "note": "SIP를 끄는 셸 명령" },
+    {
+      "tag_prefix": "antiforensic:gatekeeper_disabled",
+      "class": "direct_state",
+      "note": "관측된 Gatekeeper 해제 상태 (spctl --status 가 assessments disabled). SIP 와 같은 함정: 'gatekeeper_disable'(셸 명령)이 이 태그의 접두사이므로 반드시 그보다 먼저 와야 한다"
+    },
+    { "tag_prefix": "antiforensic:gatekeeper_disable", "class": "direct_execution", "note": "Gatekeeper 를 전역으로 끄는 셸 명령" },
+    { "tag_prefix": "antiforensic:gatekeeper_bypass", "class": "direct_execution", "note": "파일 하나를 Gatekeeper 검사에서 빼는 셸 명령 (격리 속성 제거, spctl --add)" },
+    { "tag_prefix": "antiforensic:network_obfuscation", "class": "direct_execution" },
+    { "artifact_type": "app_usage", "class": "direct_execution" },
+    {
+      "tag_prefix": "antiforensic:tool_tcc_prompted",
+      "class": "direct_execution",
+      "note": "앱이 직접 요청해야 생기는 TCC 서비스의 권한 행. 요청하려면 앱이 돌고 있어야 하므로 실행 증거다. 반드시 아래 artifact_type tcc_permission 규칙보다 앞에 있어야 한다 -- 뒤에 두면 타입 규칙이 먼저 걸려 install_config 로 내려앉는다. 어느 서비스가 여기 해당하는지는 configs/antiforensic_tools.json 의 tcc_user_grantable_services 가 정한다"
+    },
+    {
+      "artifact_type": "tunnelblick_session",
+      "class": "direct_execution",
+      "note": "Tunnelblick이 자기 로그에 남긴 실행/종료 이벤트. 그 시각에 앱이 동작했다는 1차 기록이다"
+    },
+    {
+      "artifact_type": "tunnelblick_vpn_config",
+      "class": "install_config",
+      "note": "접속 대상 VPN 설정이 이 기기에 구성되어 있었음. 설정의 존재이지 접속 사실은 아니다"
+    },
+    {
+      "tag_prefix": "antiforensic:time_change",
+      "class": "direct_execution",
+      "note": "command_patterns 에서만 나오는 명령 태그다. 다른 명령 태그(secure_delete/history_clear/log_disable/sip_disable)는 전부 direct_execution 인데 이것만 direct_state 여서, 사용자가 명령을 친 행이 리포트에 '직접 상태 변경'으로 표시됐다. 상태측은 timestamp_backward_jump 가 따로 있다"
+    },
+    { "tag_prefix": "antiforensic:timestamp_backward_jump", "class": "direct_state" },
+    { "tag_prefix": "antiforensic:history_deletion_inferred", "class": "direct_state" },
+    { "artifact_type": "user_application", "class": "install_config" },
+    { "artifact_type": "system_application", "class": "install_config" },
+    { "artifact_type": "af_tool_config", "class": "install_config" },
+    {
+      "artifact_type": "tcc_permission",
+      "class": "install_config",
+      "note": "사용자가 시스템 설정에서 앱을 끌어다 넣을 수 있는 서비스(전체 디스크 접근 권한 등). 앱이 실행된 적 없어도 행이 생긴다 -- 실측에서 FDA 7행 중 2행이 auth_value=0(거부)이었다. 앱 요청형 서비스는 위 tool_tcc_prompted 규칙이 먼저 잡는다"
+    },
+    { "artifact_type": "system_launch_daemon", "class": "install_config" },
+    { "artifact_type": "system_launch_agent", "class": "install_config" },
+    { "artifact_type": "user_launch_agent", "class": "install_config" },
+    { "artifact_type": "login_item_btm", "class": "install_config" },
+    { "artifact_type": "user_crontab", "class": "install_config" },
+    { "artifact_type": "quarantine_event", "class": "acquisition" },
+    {
+      "artifact_type": "chrome_download",
+      "class": "acquisition",
+      "note": "브라우저 다운로드 목록. quarantine과 달리 URL과 저장 경로가 남아 있어 어디서 받았는지가 확인된다"
+    },
+    { "artifact_type": "safari_download", "class": "acquisition" },
+    { "tag_prefix": "antiforensic:tool_downloaded", "class": "acquisition" },
+    {
+      "artifact_type": "tunnelblick_log_entry",
+      "class": "reference",
+      "note": "실행을 증명하지 않는 나머지 로그 줄. 파서는 여기에 antiforensic 태그를 달지 않으므로 평소에는 분류 대상이 아니며, 다른 분석 패스가 태그를 붙였을 때만 이 등급이 적용된다"
+    }
+  ],
+  "default_class": "filesystem_trace"
+}

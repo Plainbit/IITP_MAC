@@ -1,0 +1,572 @@
+{
+  "version": "1.0",
+  "targets": [
+    {
+      "id": "safari_history",
+      "description": "Safari 브라우저 히스토리",
+      "collector": "browser_history",
+      "permission": "normal",
+      "path_type": "db",
+      "paths": [
+        "~/Library/Safari/History.db"
+      ]
+    },
+    {
+      "id": "chrome_history",
+      "description": "Chrome 브라우저 방문 기록 및 다운로드 목록 (프로필 전체). 프로필 이름은 임의(Default, Profile 1 ...)이므로 고정하지 않고 전부 수집",
+      "collector": "browser_history",
+      "permission": "normal",
+      "path_type": "db",
+      "paths": [
+        "~/Library/Application Support/Google/Chrome/*/History"
+      ]
+    },
+    {
+      "id": "bash_history",
+      "description": "Bash 명령어 히스토리",
+      "collector": "shell_history",
+      "permission": "normal",
+      "path_type": "file",
+      "paths": [
+        "~/.bash_history"
+      ]
+    },
+    {
+      "id": "zsh_history",
+      "description": "Zsh 명령어 히스토리 및 설정 파일",
+      "collector": "shell_history",
+      "permission": "normal",
+      "path_type": "file",
+      "paths": [
+        "~/.zsh_history",
+        "~/.zshrc"
+      ]
+    },
+    {
+      "id": "zsh_sessions",
+      "description": "Zsh 세션 히스토리/상태 파일 (Terminal.app)",
+      "collector": "shell_history",
+      "permission": "normal",
+      "path_type": "dir",
+      "paths": [
+        "~/.zsh_sessions"
+      ]
+    },
+    {
+      "id": "ssh_keys",
+      "description": "SSH 키 및 설정",
+      "collector": "ssh_config",
+      "permission": "normal",
+      "path_type": "file",
+      "paths": [
+        "~/.ssh/id_rsa",
+        "~/.ssh/id_rsa.pub",
+        "~/.ssh/id_ecdsa",
+        "~/.ssh/id_ecdsa.pub",
+        "~/.ssh/id_ed25519",
+        "~/.ssh/id_ed25519.pub",
+        "~/.ssh/config",
+        "~/.ssh/known_hosts",
+        "~/.ssh/authorized_keys"
+      ]
+    },
+    {
+      "id": "user_launch_agents",
+      "description": "사용자 LaunchAgent plist",
+      "collector": "launch_agents",
+      "permission": "normal",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/LaunchAgents"
+      ]
+    },
+    {
+      "id": "tcc_user",
+      "description": "사용자 TCC 프라이버시 권한 DB",
+      "collector": "tcc_permissions",
+      "permission": "fda",
+      "path_type": "db",
+      "paths": [
+        "~/Library/Application Support/com.apple.TCC/TCC.db"
+      ]
+    },
+    {
+      "id": "knowledgec_user",
+      "description": "사용자 KnowledgeC 앱 사용 이력 DB",
+      "collector": "knowledgec",
+      "permission": "fda",
+      "path_type": "db",
+      "paths": [
+        "~/Library/Application Support/Knowledge/knowledgeC.db"
+      ]
+    },
+    {
+      "id": "quarantine_events",
+      "description": "다운로드 파일 격리 이벤트 DB",
+      "collector": "quarantine_events",
+      "permission": "fda",
+      "path_type": "db",
+      "paths": [
+        "~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2"
+      ]
+    },
+    {
+      "id": "system_launch_agents",
+      "description": "시스템 LaunchAgent/LaunchDaemon plist",
+      "collector": "launch_agents",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/Library/LaunchAgents",
+        "/Library/LaunchDaemons",
+        "/System/Library/LaunchAgents",
+        "/System/Library/LaunchDaemons"
+      ]
+    },
+    {
+      "id": "tcc_system",
+      "description": "시스템 TCC 프라이버시 권한 DB",
+      "collector": "tcc_permissions",
+      "permission": "root",
+      "path_type": "db",
+      "paths": [
+        "/Library/Application Support/com.apple.TCC/TCC.db"
+      ]
+    },
+    {
+      "id": "install_log",
+      "description": "소프트웨어 설치 로그",
+      "collector": "system_logs",
+      "permission": "root",
+      "path_type": "file",
+      "paths": [
+        "/var/log/install.log"
+      ]
+    },
+    {
+      "id": "knowledgec_system",
+      "description": "시스템 KnowledgeC 앱 사용 이력 DB (SIP 보호)",
+      "collector": "knowledgec",
+      "permission": "root_fda",
+      "path_type": "db",
+      "paths": [
+        "/private/var/db/CoreDuet/Knowledge/knowledgeC.db"
+      ]
+    },
+    {
+      "id": "fsevents",
+      "description": "파일시스템 이벤트 로그 (FSEvents 바이너리)",
+      "collector": "fsevents",
+      "permission": "root_fda",
+      "path_type": "dir",
+      "paths": [
+        "/System/Volumes/Data/.fseventsd"
+      ]
+    },
+    {
+      "id": "ssh_old_keys",
+      "description": "SSH 이전 키 백업 파일 (*.old)",
+      "collector": "ssh_config",
+      "permission": "normal",
+      "path_type": "glob",
+      "paths": [
+        "~/.ssh/*.old"
+      ]
+    },
+    {
+      "id": "address_book",
+      "description": "주소록 데이터베이스 (abcddb)",
+      "collector": "address_book",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Application Support/AddressBook"
+      ]
+    },
+    {
+      "id": "shared_file_lists",
+      "description": "최근 사용 파일/앱 목록 (SFL3/SFL4)",
+      "collector": "recent_items",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Application Support/com.apple.sharedfilelist"
+      ]
+    },
+    {
+      "id": "spotlight_data",
+      "description": "Spotlight 인덱스 메타데이터 (.dat)",
+      "collector": "spotlight",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Application Support/com.apple.spotlight"
+      ]
+    },
+    {
+      "id": "spotlight_volume_config",
+      "description": "Spotlight 볼륨 설정 (인덱싱 제외 경로)",
+      "collector": "spotlight",
+      "permission": "root_fda",
+      "path_type": "file",
+      "paths": [
+        "/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist",
+        "/.Spotlight-V100/VolumeConfiguration.plist"
+      ]
+    },
+    {
+      "id": "spotlight_store",
+      "description": "Spotlight 인덱스 저장소 (삭제된 파일의 메타데이터가 남는 곳)",
+      "collector": "spotlight",
+      "permission": "root_fda",
+      "path_type": "dir",
+      "paths": [
+        "/System/Volumes/Data/.Spotlight-V100/Store-V2",
+        "/.Spotlight-V100/Store-V2"
+      ]
+    },
+    {
+      "id": "safari_container",
+      "description": "Safari 컨테이너 (탭 스냅샷, 캐시 DB, Safari DB)",
+      "collector": "browser_history",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Containers/com.apple.Safari/Data/Library/Caches/com.apple.Safari/TabSnapshots",
+        "~/Library/Containers/com.apple.Safari/Data/Library/Preferences",
+        "~/Library/Containers/com.apple.Safari/Data/Library/Safari"
+      ]
+    },
+    {
+      "id": "daemon_containers_state",
+      "description": "Daemon 컨테이너 설정·상태 plist",
+      "collector": "saved_state",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Daemon Containers"
+      ],
+      "extensions": [
+        "plist"
+      ]
+    },
+    {
+      "id": "spelling_data",
+      "description": "Apple 맞춤법 검사 데이터",
+      "collector": "user_data",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Group Containers/group.com.apple.AppleSpell/Library/Spelling"
+      ]
+    },
+    {
+      "id": "stocks_cache",
+      "description": "Stocks 앱 캐시 데이터베이스",
+      "collector": "user_data",
+      "permission": "fda",
+      "path_type": "file",
+      "paths": [
+        "~/Library/Group Containers/group.com.apple.stocks/Library/Caches/shared-database"
+      ]
+    },
+    {
+      "id": "keyboard_services",
+      "description": "키보드 서비스 데이터베이스",
+      "collector": "keyboard_services",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/KeyboardServices"
+      ]
+    },
+    {
+      "id": "user_keychains",
+      "description": "사용자 키체인 (keychain-db, UUID 하위 db/kb)",
+      "collector": "keychains",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Keychains"
+      ]
+    },
+    {
+      "id": "mail_envelope",
+      "description": "Mail 앱 이메일 인덱스 (SQLite)",
+      "collector": "mail",
+      "permission": "fda",
+      "path_type": "db",
+      "paths": [
+        "~/Library/Mail/V10/MailData/Envelope Index"
+      ]
+    },
+    {
+      "id": "mail_messages",
+      "description": "Mail 앱 메시지 원본 전체 (본문 포함 .emlx, 첨부파일 등 계정별 Mailbox 트리 전체)",
+      "collector": "mail",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Mail/V10"
+      ]
+    },
+    {
+      "id": "user_preferences",
+      "description": "사용자 환경설정 plist (ByHost 포함)",
+      "collector": "user_preferences",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Preferences"
+      ]
+    },
+    {
+      "id": "safari_plists",
+      "description": "Safari 설정·북마크·다운로드 plist",
+      "collector": "safari_data",
+      "permission": "fda",
+      "path_type": "glob",
+      "paths": [
+        "~/Library/Safari/*.plist"
+      ]
+    },
+    {
+      "id": "photos_library",
+      "description": "사진 라이브러리 SQLite 데이터베이스",
+      "collector": "photos",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Pictures/Photos Library.photoslibrary/database"
+      ]
+    },
+    {
+      "id": "photos_originals",
+      "description": "사진 라이브러리 원본 미디어 파일 전체 (사진/동영상, 용량 제한 없음)",
+      "collector": "photos",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Pictures/Photos Library.photoslibrary/originals",
+        "~/Pictures/Photos Library.photoslibrary/Masters"
+      ]
+    },
+    {
+      "id": "photos_cloudsync_state",
+      "description": "사진 iCloud 동기화 상태 (syncstatus.plist: 동기화 개수/시작·최종 시각/iCloud 사진 활성 여부, DownloadCounts.plist: 로컬에 다운로드된 이미지·비디오 개수)",
+      "collector": "photos",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Pictures/Photos Library.photoslibrary/resources/cpl/cloudsync.noindex"
+      ]
+    },
+    {
+      "id": "photos_derivatives",
+      "description": "사진 라이브러리 파생본(썸네일/미리보기) -- 원본이 iCloud로 제거된 경우 로컬에 남는 유일한 이미지 증거",
+      "collector": "photos",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Pictures/Photos Library.photoslibrary/resources/derivatives"
+      ]
+    },
+    {
+      "id": "iclouddrive_session_db",
+      "description": "iCloud Drive 동기화 메타데이터 DB (server.db: 서버측 파일 목록·공유 여부·동기화 기기, client.db: 로컬 동기화 목록)",
+      "collector": "icloud_drive",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Application Support/CloudDocs/session/db"
+      ]
+    },
+    {
+      "id": "iclouddrive_files",
+      "description": "iCloud Drive에 동기화되어 기기에 저장된 실제 파일 전체",
+      "collector": "icloud_drive",
+      "permission": "fda",
+      "path_type": "dir",
+      "paths": [
+        "~/Library/Mobile Documents/com~apple~CloudDocs"
+      ]
+    },
+    {
+      "id": "kext_plists",
+      "description": "커널 확장(kext) plist",
+      "collector": "kernel_extensions",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/Library/Extensions"
+      ]
+    },
+    {
+      "id": "system_keychains",
+      "description": "시스템 키체인 (*.db, *.keychain, .fl*)",
+      "collector": "keychains",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/Library/Keychains"
+      ]
+    },
+    {
+      "id": "library_preferences",
+      "description": "라이브러리 시스템 환경설정 plist",
+      "collector": "system_preferences",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/Library/Preferences"
+      ]
+    },
+    {
+      "id": "coreservices_plists",
+      "description": "CoreServices 시스템 plist",
+      "collector": "system_preferences",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/System/Library/CoreServices"
+      ],
+      "extensions": [
+        "plist"
+      ]
+    },
+    {
+      "id": "data_volume_preferences",
+      "description": "Data 볼륨 시스템·네트워크 환경설정 plist",
+      "collector": "system_preferences",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/System/Volumes/Data/Library/Preferences"
+      ]
+    },
+    {
+      "id": "etc_common",
+      "description": "/etc NetInfo 공통 설정 파일 (*.common)",
+      "collector": "system_config",
+      "permission": "root",
+      "path_type": "glob",
+      "paths": [
+        "/private/etc/*.common"
+      ]
+    },
+    {
+      "id": "etc_localtime",
+      "description": "시스템 타임존 심볼릭 링크",
+      "collector": "system_config",
+      "permission": "root",
+      "path_type": "file",
+      "paths": [
+        "/private/etc/localtime"
+      ]
+    },
+    {
+      "id": "btm_files",
+      "description": "Background Task Management 지속성 DB (*.btm)",
+      "collector": "persistence",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/private/var/db/com.apple.backgroundtaskmanagement"
+      ]
+    },
+    {
+      "id": "dhcp_leases",
+      "description": "DHCP 리스 plist",
+      "collector": "network_config",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/private/var/db/dhcpclient/leases"
+      ]
+    },
+    {
+      "id": "software_update_db",
+      "description": "소프트웨어 업데이트 기록 plist",
+      "collector": "software_update",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/private/var/db/softwareupdate"
+      ]
+    },
+    {
+      "id": "var_logs",
+      "description": "시스템 로그 파일 (*.log)",
+      "collector": "system_logs",
+      "permission": "root",
+      "path_type": "glob",
+      "paths": [
+        "/private/var/log/*.log"
+      ]
+    },
+    {
+      "id": "utmpx",
+      "description": "현재 로그인 세션 기록",
+      "collector": "user_sessions",
+      "permission": "root",
+      "path_type": "file",
+      "paths": [
+        "/private/var/run/utmpx"
+      ]
+    },
+    {
+      "id": "preboot_plists",
+      "description": "Preboot 볼륨 복구 plist (UUID 디렉토리 포함)",
+      "collector": "system_config",
+      "permission": "root_fda",
+      "path_type": "dir",
+      "paths": [
+        "/System/Volumes/Preboot"
+      ],
+      "extensions": [
+        "plist"
+      ]
+    },
+    {
+      "id": "root_saved_state",
+      "description": "root 사용자 저장 애플리케이션 상태",
+      "collector": "saved_state",
+      "permission": "root_fda",
+      "path_type": "dir",
+      "paths": [
+        "/private/var/root/Library/Saved Application State"
+      ]
+    },
+    {
+      "id": "user_trash",
+      "description": "사용자 휴지통. 안티포렌식 조사에서 1순위인데 수집 대상이 없었다 -- 실측에서 .Trash 의 Tunnelblick.app 이 RenamedOrMoved 후 Removed 로 fs_event 에만 남아 있었다. 용량이 클 수 있다",
+      "collector": "file_targets",
+      "permission": "normal",
+      "path_type": "dir",
+      "paths": [
+        "~/.Trash"
+      ]
+    },
+    {
+      "id": "volume_trashes",
+      "description": "볼륨 단위 휴지통. 다른 사용자/외장 볼륨에서 지운 것이 남는다",
+      "collector": "file_targets",
+      "permission": "root",
+      "path_type": "dir",
+      "paths": [
+        "/.Trashes"
+      ]
+    },
+    {
+      "id": "downloads_installers",
+      "description": "Downloads 의 설치 이미지. 획득 기록(recent_file/quarantine/브라우저)은 무엇을 받았는지만 말하고 파일 자체가 없으면 해시 대조가 불가능하다. 안티포렌식 도구만 거르지 않는 이유는 파일명이 바뀌면 놓치기 때문",
+      "collector": "file_targets",
+      "permission": "normal",
+      "path_type": "glob",
+      "paths": [
+        "~/Downloads/*.dmg",
+        "~/Downloads/*.pkg"
+      ]
+    }
+  ]
+}
