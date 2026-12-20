@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mac용 AF수집도구 — {{.Hostname}}</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2129;--border:#30363d;--text:#c9d1d9;--text-muted:#8b949e;--accent:#58a6ff;--green:#3fb950;--yellow:#d29922;--orange:#db6d28;--red:#f85149;--purple:#bc8cff;--sidebar-w:230px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+
+/* Sidebar */
+#sidebar{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;z-index:100;display:flex;flex-direction:column}
+#sidebar .logo{padding:14px 16px;font-weight:700;font-size:1em;border-bottom:1px solid var(--border);color:var(--accent)}
+#sidebar nav{flex:1;padding:6px 0;font-size:0.82em}
+#sidebar .nav-group{color:var(--text-muted);font-size:0.7em;text-transform:uppercase;letter-spacing:0.8px;padding:10px 16px 4px;font-weight:600}
+#sidebar nav a{display:flex;justify-content:space-between;align-items:center;padding:5px 16px 5px 24px;color:var(--text-muted);text-decoration:none;border-left:3px solid transparent;transition:all 0.15s}
+#sidebar nav a:hover{background:rgba(88,166,255,0.06);color:var(--text)}
+#sidebar nav a.active{border-left-color:var(--accent);color:var(--accent);background:rgba(88,166,255,0.08)}
+#sidebar .kb{padding:10px 16px;border-top:1px solid var(--border);font-size:0.72em;color:var(--text-muted)}
+#sidebar .kb kbd{background:var(--border);padding:1px 4px;border-radius:3px;font-family:inherit}
+
+/* Main */
+main{margin-left:var(--sidebar-w);padding:20px 28px;min-width:600px}
+
+/* Toolbar */
+.toolbar{position:sticky;top:0;z-index:50;background:var(--bg);padding:10px 0;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--border);margin-bottom:16px}
+.toolbar input[type="text"]{flex:1;min-width:200px;padding:7px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85em;outline:none}
+.toolbar input[type="text"]:focus{border-color:var(--accent)}
+.toolbar input[type="text"]::placeholder{color:var(--text-muted)}
+
+/* Header */
+.header-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:16px}
+.header-card h1{font-size:1.5em;margin-bottom:2px}
+.header-card .sub{color:var(--text-muted);font-size:0.82em}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:14px}
+.info-item{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.82em}
+.info-item.wide{grid-column:1/-1}
+.info-item .lbl{color:var(--text-muted);flex-shrink:0}
+.info-item .val{font-weight:600;min-width:0;overflow-wrap:anywhere;word-break:break-word;text-align:right}
+.stats-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:100px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center}
+.stat-card .label{color:var(--text-muted);font-size:0.7em;text-transform:uppercase;letter-spacing:0.5px}
+.stat-card .val{font-size:1.3em;font-weight:700;margin-top:2px}
+
+/* PC 정보 status grid */
+.posture-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:14px}
+.posture-card{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.85em}
+.posture-card>span:first-child{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.posture-card .badge{flex-shrink:0}
+
+/* Sections */
+section{margin-bottom:16px}
+.section-header{display:flex;align-items:center;gap:8px;padding:10px 0 6px;border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
+.section-header h2{font-size:1.05em;color:var(--accent);margin:0;border:none;padding:0}
+.section-header .toggle{color:var(--text-muted);font-size:0.75em;transition:transform 0.2s}
+.section-header.collapsed .toggle{transform:rotate(-90deg)}
+.section-body{padding:8px 0}
+.section-header.collapsed+.section-body{display:none}
+/* One name column for every line (subgrid), so the text starts at the same
+   place whether the name is "OnyX" or "Gatekeeper 우회 명령 3종". */
+.ov-lines{display:grid;grid-template-columns:max-content 1fr;align-content:start}
+.ov-line{grid-column:1/-1;display:grid;grid-template-columns:subgrid;gap:2px 14px;border-left:3px solid var(--accent);padding:.4rem .75rem;margin:0 0 5px}
+.ov-line.ov-clean{border-left-color:var(--green,#4ac26b)}
+.ov-line.ov-has-note{cursor:help}
+.ov-name{font-size:.92em;font-weight:600;line-height:1.45;white-space:nowrap}
+.ov-i{font-size:.75em;font-weight:400;color:var(--text-muted);margin-left:4px;vertical-align:1px}
+.ov-body{min-width:0}
+.ov-text{font-size:.92em;line-height:1.45}
+.ov-text.mono{font-size:.85em;overflow-wrap:anywhere}
+.ov-detail{font-size:.8em;color:var(--text-muted);line-height:1.45}
+.ov-year{font-size:.6em;font-weight:400;color:var(--text-muted)}
+@media (max-width:560px){.ov-lines{grid-template-columns:1fr}.ov-name{white-space:normal}}
+.ov-split{display:flex;gap:22px;align-items:stretch;flex-wrap:wrap}
+.ov-lines{flex:1 1 360px;min-width:0}
+/* 각 판정 그룹이 어느 테이블의 어떤 조건에서 나왔는지. 리포트는 상위 몇 건만
+   보여주고 원본 표도 200건에서 끊기므로, 나머지에 닿는 길이 여기뿐이다. */
+.sql-src{margin:6px 0 10px;font-size:.82em}
+.sql-src summary{cursor:pointer;color:var(--accent);padding:3px 0}
+.sql-src code{background:var(--surface2);padding:1px 5px;border-radius:3px;font-size:.95em}
+pre.sql{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;
+  overflow-x:auto;font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.92em;line-height:1.5;margin:4px 0}
+.sql-how{color:var(--text-muted);font-size:.92em;padding:2px 0 0}
+.icloud-headline{background:var(--bg-alt,rgba(127,127,127,.08));border-left:3px solid var(--accent);padding:.5rem .75rem;margin:0 0 6px;font-size:.9em;line-height:1.5}
+.section-note{color:var(--text-muted);font-size:0.8em;font-style:italic;padding:4px 0 8px}
+
+/* Tables */
+table{display:block;overflow:auto;max-height:65vh;width:100%;border-collapse:collapse;font-size:0.82em}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)}
+th{background:var(--surface);color:var(--text-muted);font-weight:600;font-size:0.75em;text-transform:uppercase;position:sticky;top:0;z-index:10}
+th[data-sort]{cursor:pointer;user-select:none}
+/* Column resizing. Tables here hold long values -- full paths, shell
+   commands, mail subjects -- that .truncate cuts off, and which column needs
+   the room depends on what is being looked at, so it has to be adjustable
+   rather than fixed. The handle sits inside the header cell and stops the
+   click reaching the sort handler. */
+th{position:relative}
+th .col-resize{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;user-select:none;touch-action:none}
+th .col-resize:hover,th .col-resize.dragging{background:var(--accent);opacity:0.5}
+/* No table-layout:fixed here -- these tables are display:block so they can
+   scroll, and a block box ignores it. The resize script forces widths on the
+   header and data cells directly instead. The class is kept only as a marker
+   that a table has been frozen once. */
+body.col-resizing{cursor:col-resize;user-select:none}
+th[data-sort]:hover{color:var(--accent)}
+th[data-sort]::after{content:" \21C5";opacity:0.3;font-size:0.9em}
+th[data-sort].asc::after{content:" \2191";opacity:1}
+th[data-sort].desc::after{content:" \2193";opacity:1}
+tr:hover{background:rgba(88,166,255,0.04)}
+tr.hidden-search{display:none}
+/* 검색 결과 수. 섹션이 기본으로 접혀 있어 일치한 행이 화면에 안 나오므로,
+   건수와 "어느 섹션에" 까지 말해주지 않으면 0건과 구별되지 않는다. */
+#search-result{padding:6px 2px 0;font-size:.82em;color:var(--text-muted);line-height:1.7}
+#search-result b{color:var(--text)}
+#search-result .none{color:var(--orange)}
+.sr-chip{display:inline-block;margin:2px 5px 2px 0;padding:2px 9px;border-radius:12px;cursor:pointer;
+  background:rgba(88,166,255,.1);color:var(--accent);border:1px solid rgba(88,166,255,.3);font-size:.95em}
+.sr-chip:hover{background:rgba(88,166,255,.22)}
+.sr-chip .n{color:var(--text-muted);margin-left:5px}
+tr.hidden-timerange{display:none}
+.tl-filter-bar{display:flex;gap:10px;padding:0 0 12px;flex-wrap:wrap;align-items:center}
+.tl-filter-bar label{font-size:0.8em;color:var(--text-muted);display:flex;gap:6px;align-items:center}
+.tl-filter-bar input[type="datetime-local"]{padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85em}
+.tl-filter-bar button{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.85em}
+.tl-filter-bar button:hover{border-color:var(--accent)}
+
+/* AF timeline (vertical) */
+.af-timeline{position:relative;padding:4px 0}
+.af-timeline-item{position:relative;padding:0 0 20px 30px;border-left:2px solid var(--border);margin-left:10px}
+.af-timeline-item:last-child{border-left-color:transparent;padding-bottom:0}
+.af-timeline-item.hidden-search,.af-timeline-item.hidden-timerange{display:none}
+.af-timeline-row{display:flex;gap:16px}
+.af-node{position:absolute;left:-8px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--border)}
+.af-timeline-item.n-del .af-node{background:var(--red)}
+.af-timeline-item.n-tam .af-node{background:var(--orange)}
+.af-timeline-item.n-hid .af-node{background:var(--purple)}
+.af-timeline-content{flex:1;min-width:0;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;transition:border-color .15s}
+.af-timeline-content:hover{border-color:var(--accent)}
+.af-timeline-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:0.8em}
+.af-timeline-time{color:var(--text-muted);font-family:monospace;white-space:nowrap}
+.af-timeline-summary{color:var(--text);font-size:0.88em}
+.af-timeline-detail{display:none;margin:8px 0 0 30px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:0.8em}
+.af-timeline-detail.open{display:block}
+.af-timeline-detail pre{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px;overflow-x:auto;font-size:0.8em;max-height:280px;overflow-y:auto;margin:0}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 7px;border-radius:12px;font-size:0.72em;font-weight:600;text-transform:uppercase}
+.badge-ok{background:rgba(63,185,80,0.2);color:var(--green);border:1px solid var(--green)}
+.badge-warn{background:rgba(248,81,73,0.2);color:var(--red);border:1px solid var(--red)}
+.badge-unknown{background:rgba(139,148,158,0.15);color:var(--text-muted);border:1px solid var(--text-muted)}
+/* 증거 등급 배지 -- 안티포렌식 행이 어떤 종류의 증거인지. 색은 클래스에서
+   바로 나온다(값이 6개뿐). */
+.ev-class{display:inline-block;padding:2px 7px;border-radius:12px;font-size:0.72em;font-weight:600;white-space:nowrap;background:rgba(139,148,158,0.15);color:var(--text-muted);border:1px solid rgba(139,148,158,0.35)}
+.ev-class[data-ev="direct_execution"],.ev-class[data-ev="direct_state"]{background:rgba(248,81,73,0.2);color:var(--red);border-color:var(--red)}
+.ev-class[data-ev="install_config"]{background:rgba(219,109,40,0.2);color:var(--orange);border-color:var(--orange)}
+.ev-class[data-ev="acquisition"]{background:rgba(210,153,34,0.2);color:var(--yellow);border-color:rgba(210,153,34,0.5)}
+.ev-class[data-ev="filesystem_trace"]{background:rgba(63,185,80,0.12);color:var(--green);border-color:rgba(63,185,80,0.35)}
+.tag{display:inline-block;padding:1px 5px;margin:1px;border-radius:3px;font-size:0.68em;background:rgba(88,166,255,0.1);color:var(--accent);border:1px solid rgba(88,166,255,0.2)}
+.tag a{color:var(--purple);text-decoration:none}
+.tag a:hover{text-decoration:underline}
+.tag.ioc{background:rgba(255,100,100,0.12);color:var(--red);border-color:rgba(255,100,100,0.3)}
+.tag.af{background:rgba(248,81,73,0.15);color:var(--red);border-color:rgba(248,81,73,0.4)}
+
+/* Anti-forensic row highlight by category */
+tr.af-del{background:rgba(248,81,73,0.08)!important}
+tr.af-del td:first-child{border-left:3px solid var(--red)}
+tr.af-tam{background:rgba(219,109,40,0.08)!important}
+tr.af-tam td:first-child{border-left:3px solid var(--orange)}
+tr.af-hid{background:rgba(188,140,255,0.08)!important}
+tr.af-hid td:first-child{border-left:3px solid var(--purple)}
+/* fallback for unclassified */
+tr.af-row{background:rgba(248,81,73,0.07)!important}
+tr.af-row td:first-child{border-left:3px solid var(--red)}
+/* Category badges */
+.badge-del{display:inline-block;padding:1px 7px;border-radius:3px;font-size:0.72em;font-weight:600;background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.4)}
+.badge-tam{display:inline-block;padding:1px 7px;border-radius:3px;font-size:0.72em;font-weight:600;background:rgba(219,109,40,0.15);color:var(--orange);border:1px solid rgba(219,109,40,0.4)}
+/* Derivatives are thumbnails, so showing them beats linking to them: a
+   browser opening a .jpeg from file:// may download it rather than render
+   it, and .ithmb (Apple's own thumbnail container) it cannot render at all.
+   The image is inline; when it fails to load, onerror reveals the link text
+   behind it so the row still offers a way to the file. */
+.thumb{max-height:56px;max-width:96px;border-radius:3px;border:1px solid var(--border);vertical-align:middle}
+.thumb-fallback{display:none;color:var(--text-muted)}
+.no-preview{color:var(--text-muted);white-space:nowrap}
+.badge-trace{display:inline-block;padding:1px 7px;border-radius:3px;font-size:0.72em;font-weight:600;background:rgba(139,148,158,0.15);color:var(--text-muted);border:1px solid rgba(139,148,158,0.4)}
+.badge-hid{display:inline-block;padding:1px 7px;border-radius:3px;font-size:0.72em;font-weight:600;background:rgba(188,140,255,0.15);color:var(--purple);border:1px solid rgba(188,140,255,0.4)}
+.badge-dl{display:inline-block;padding:1px 7px;border-radius:3px;font-size:0.72em;font-weight:600;white-space:nowrap;background:rgba(52,211,153,0.15);color:#34d399;border:1px solid rgba(52,211,153,0.4)}
+
+/* Expandable findings */
+tr.expandable{cursor:pointer}
+tr.expandable td:first-child::before{content:"\25B6";display:inline-block;margin-right:5px;font-size:0.55em;transition:transform 0.15s;vertical-align:middle;color:var(--text-muted)}
+tr.expandable.open td:first-child::before{transform:rotate(90deg)}
+tr.detail-row{display:none;background:var(--surface2)}
+tr.detail-row.open{display:table-row}
+tr.detail-row td{padding:10px 14px}
+tr.detail-row pre{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px;overflow-x:auto;font-size:0.8em;max-height:280px;overflow-y:auto;margin-top:6px}
+
+.truncate{max-width:350px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:0.88em}
+.empty{color:var(--text-muted);padding:10px;font-size:0.85em}
+
+/* Pagination */
+.pager{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:0.8em;color:var(--text-muted);border-top:1px solid var(--border)}
+.pager-btns{display:flex;gap:4px}
+.pager-btns button{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:4px 10px;border-radius:4px;cursor:pointer;font-size:0.85em}
+.pager-btns button:hover{background:var(--surface2);border-color:var(--accent)}
+.pager-btns button:disabled{opacity:0.3;cursor:default}
+.pager-btns button.active{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.pager-info{font-size:0.85em}
+.pager select{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:2px 4px;border-radius:3px;font-size:0.85em}
+
+/* DB Explorer */
+#explorer-drop{border:2px dashed var(--border);border-radius:8px;padding:30px;text-align:center;cursor:pointer;transition:border-color .15s}
+#explorer-drop:hover{border-color:var(--accent)}
+#explorer-drop .hint{color:var(--text-muted);font-size:0.85em}
+#explorer-status{margin-top:8px;color:var(--text-muted);font-size:0.85em}
+.explorer-toolbar{display:flex;gap:10px;padding:0 0 10px;flex-wrap:wrap}
+.explorer-toolbar select,.explorer-toolbar input[type="text"]{padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85em}
+.explorer-toolbar select{min-width:260px}
+.explorer-toolbar input[type="text"]{flex:1;min-width:200px}
+#explorer-tbody tr.expandable td{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#explorer-sql{padding:0 0 10px}
+#explorer-sql textarea{width:100%;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:0.85em;resize:vertical}
+.explorer-sql-row{display:flex;align-items:center;gap:8px;padding-top:6px}
+.explorer-sql-row button{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:4px 12px;border-radius:4px;cursor:pointer;font-size:0.85em}
+.explorer-sql-row button:hover{border-color:var(--accent)}
+.explorer-sql-row .status{font-size:0.8em;color:var(--text-muted)}
+.explorer-sql-row .status.err{color:var(--red)}
+#explorer-meta{font-size:0.8em;color:var(--text-muted);padding-bottom:6px}
+.live-bar{display:flex;align-items:center;gap:10px;padding:0 0 8px}
+.live-bar input{flex:1;min-width:200px;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85em}
+#explorer-range{align-items:center}
+#explorer-range .range-lbl{display:flex;align-items:center;gap:6px;font-size:0.82em;color:var(--text-muted)}
+#explorer-range input[type="datetime-local"]{padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85em}
+#explorer-range button{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.85em}
+#explorer-range button:hover{border-color:var(--accent)}
+#explorer-range .range-status{font-size:0.8em;color:var(--text-muted)}
+tr.range-pick{cursor:pointer}
+tr.range-pick:hover{background:var(--surface2)}
+.spin{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#explorer-busy{white-space:nowrap;align-self:center}
+#explorer-search-run{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:0.85em}
+#explorer-search-run:hover{border-color:var(--accent)}
+#explorer-range .range-lbl input[type="checkbox"]{margin:0 4px 0 0}
+#explorer-range input:disabled{opacity:.45}
+#explorer-range button:disabled{opacity:.45;cursor:default;border-color:var(--border)}
+.live-bar .live-info{font-size:0.8em;color:var(--text-muted);white-space:nowrap}
+
+/* Footer */
+footer{text-align:center;color:var(--text-muted);font-size:0.75em;margin-top:20px;padding:14px;border-top:1px solid var(--border)}
+
+/* Print */
+@media print{
+#sidebar{display:none}main{margin-left:0}.toolbar{display:none}
+th{position:static}table{display:table;overflow:visible;max-height:none}.section-header.collapsed+.section-body{display:block}
+tr.detail-row.open{display:table-row}body{background:#fff;color:#000}
+.header-card,.stat-card,.info-item{border-color:#ccc}
+}
+@media(max-width:768px){#sidebar{display:none}main{margin-left:0;padding:12px}.info-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div id="sidebar">
+<div class="logo">mac용 AF수집도구</div>
+<nav>
+<div class="nav-group">Overview</div>
+{{if .AFOverview}}<a href="#af-overview">요약</a>{{end}}
+<a href="#pc-info">PC 정보</a>
+<a href="#af-top">안티포렌식 관련</a>
+{{if .ICloudSections}}<a href="#icloud-info">iCloud</a>{{end}}
+{{if .Spotlight}}<a href="#spotlight-info">Spotlight</a>{{end}}
+<a href="#network-info">네트워크 정보</a>
+<a href="#browser-info">브라우저</a>
+<a href="#ssh-info">SSH</a>
+<a href="#log-info">로그</a>
+
+<div class="nav-group">Artifacts</div>
+<a href="#artifacts-user">유저 아티팩트</a>
+<a href="#artifacts-system">시스템 아티팩트</a>
+<a href="#artifacts-mixed">통합 아티팩트</a>
+
+<div class="nav-group">Appendix</div>
+<a href="#stats">Collector Stats</a>
+{{if .DiagnosticSections}}<a href="#diagnostics">진단</a>{{end}}
+<a href="#explorer">DB 검색</a>
+</nav>
+<div class="kb"><kbd>/</kbd> Search &middot; <kbd>Esc</kbd> Clear</div>
+</div>
+
+<main>
+
+<!-- Toolbar -->
+<div class="toolbar">
+<input type="text" id="search" placeholder="Search across all sections... ( / )">
+<div id="search-result"></div>
+</div>
+
+<div style="color:var(--text-muted);font-size:0.82em;margin:2px 0 8px">Generated {{.GeneratedAt}} &middot; 분석 소요: {{.Duration}}</div>
+<div class="stats-row" style="margin-bottom:16px">
+<div class="stat-card"><div class="label">Artifacts</div><div class="val">{{.TotalArtifacts}}</div></div>
+<div class="stat-card"><div class="label">Collectors</div><div class="val">{{.CollectorsRun}}</div></div>
+<div class="stat-card"><div class="label">Findings</div><div class="val" style="color:{{if gt .FindingsCount 0}}var(--orange){{else}}var(--green){{end}}">{{.FindingsCount}}</div></div>
+</div>
+
+<!-- ==================== 요약 (안티포렌식) ==================== -->
+{{with .AFOverview}}
+<section id="af-overview">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">요약{{if .Year}} <span class="ov-year">{{.Year}}년</span>{{end}}</h2>
+<div class="ov-split">
+<div class="ov-lines">
+{{if .Clean}}
+<div class="ov-line ov-clean" title="행위가 없었다는 뜻은 아닙니다. 진단 섹션을 함께 보십시오."><div class="ov-name">안티포렌식 행위 없음</div><div class="ov-body"></div></div>
+{{end}}
+{{range .Happened}}
+<div class="ov-line{{if .Note}} ov-has-note{{end}}"{{if .Note}} title="{{.Note}}"{{end}}>
+<div class="ov-name">{{.Name}}{{if .Note}}<span class="ov-i" aria-hidden="true">ⓘ</span>{{end}}</div>
+<div class="ov-body">{{if .Text}}<div class="ov-text{{if .Code}} mono{{end}}">{{.Text}}</div>{{end}}{{range .Details}}<div class="ov-detail">{{.}}</div>{{end}}</div>
+</div>
+{{end}}
+</div>
+</div>
+</div>
+</section>
+{{end}}
+
+<!-- ==================== TOP DASHBOARD: PC 정보 ==================== -->
+<section id="pc-info">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">PC 정보</h2>
+
+<div class="info-grid">
+{{if .KernelVersion}}<div class="info-item wide"><span class="lbl">Kernel</span><span class="val mono">{{.KernelVersion}}</span></div>{{end}}
+<div class="info-item"><span class="lbl">Hostname</span><span class="val">{{.Hostname}}</span></div>
+<div class="info-item"><span class="lbl">OS</span><span class="val">{{.OS}} {{.OSVersion}}</span></div>
+{{if .BuildVersion}}<div class="info-item"><span class="lbl">Build</span><span class="val">{{.BuildVersion}}</span></div>{{end}}
+{{if .SerialNumber}}<div class="info-item"><span class="lbl">Serial Number</span><span class="val mono">{{.SerialNumber}}</span></div>{{end}}
+{{if .Architecture}}<div class="info-item"><span class="lbl">Architecture</span><span class="val">{{.Architecture}}</span></div>{{end}}
+{{if .NumCPUs}}<div class="info-item"><span class="lbl">CPUs</span><span class="val">{{.NumCPUs}}</span></div>{{end}}
+{{if .BootTime}}<div class="info-item"><span class="lbl">마지막 부팅</span><span class="val">{{.BootTime}}</span></div>{{end}}
+{{with .IntegrityCheck}}<div class="info-item wide"><span class="lbl">파싱 무결성 검사</span><span class="val">{{if .Violated}}<span class="badge badge-warn">위반 {{.Violated}}건 · {{.Rows}}행</span> 아래 parse_invariant_violation 표에 어떤 검사인지 적혀 있습니다{{else}}검사 {{.ChecksRun}}건 · 위반 없음{{end}}{{if .Errored}} · 검사 자체가 실패한 것 {{.Errored}}건{{end}}</span></div>{{end}}
+{{if .ParseGaps}}<div class="info-item wide"><span class="lbl">파싱 안 됨</span><span class="val"><span class="badge badge-warn">{{len .ParseGaps}}건</span> {{range $i, $g := .ParseGaps}}{{if $i}} · {{end}}<span title="{{$g.Detail}}" style="cursor:help;text-decoration:underline dotted">{{$g.What}}</span>{{end}} — 이 표들이 비어 있거나 일부만 있는 것은 기록이 없어서가 아니라 읽지 못해서입니다 (이유는 이름 위에 마우스)</span></div>{{end}}
+</div>
+
+{{if .PCStatusExecution}}
+<div class="section-note" style="padding-bottom:2px">실행/무결성 방어</div>
+<div class="posture-grid">
+{{range .PCStatusExecution}}
+<div class="posture-card">
+<span>{{.Name}}{{if .Detail}} <span class="mono" style="color:var(--text-muted)">{{.Detail}}</span>{{end}}</span>
+{{if .Unknown}}<span class="badge badge-unknown" title="상태를 보고하는 라이브 명령의 출력이 없어 판정할 수 없습니다. 비활성이라는 뜻이 아닙니다.">확인 불가</span>{{else if .Enabled}}<span class="badge badge-ok">활성</span>{{else}}<span class="badge badge-warn">비활성</span>{{end}}
+</div>
+{{end}}
+</div>
+{{end}}
+{{if .PCStatusEncryption}}
+<div class="section-note" style="padding-bottom:2px;padding-top:10px">저장 데이터 암호화</div>
+<div class="posture-grid">
+{{range .PCStatusEncryption}}
+<div class="posture-card">
+<span>{{.Name}}{{if .Detail}} <span class="mono" style="color:var(--text-muted)">{{.Detail}}</span>{{end}}</span>
+{{if .Unknown}}<span class="badge badge-unknown" title="상태를 보고하는 라이브 명령의 출력이 없어 판정할 수 없습니다. 비활성이라는 뜻이 아닙니다.">확인 불가</span>{{else if .Enabled}}<span class="badge badge-ok">활성</span>{{else}}<span class="badge badge-warn">비활성</span>{{end}}
+</div>
+{{end}}
+</div>
+{{end}}
+{{if .PCStatusRetention}}
+<div class="section-note" style="padding-bottom:2px;padding-top:10px">증거 보존</div>
+<div class="posture-grid">
+{{range .PCStatusRetention}}
+<div class="posture-card">
+<span>{{.Name}}{{if .Detail}} <span class="mono" style="color:var(--text-muted)">{{.Detail}}</span>{{end}}</span>
+{{if .Unknown}}<span class="badge badge-unknown" title="켜짐/꺼짐으로 판정할 수 없습니다. 명령 출력이 없었거나, 출력이 어느 쪽으로도 읽히지 않았습니다 (옆에 원문). 비활성이라는 뜻이 아닙니다.">확인 불가</span>{{else if .Enabled}}<span class="badge badge-ok">활성</span>{{else}}<span class="badge badge-warn">비활성</span>{{end}}
+</div>
+{{end}}
+</div>
+{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: 안티포렌식 관련 (Findings & AF Activity) ==================== -->
+<section id="af-top">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">안티포렌식 관련</h2>
+{{if or .FindingsTimeline .FindingsUnknownTime .FindingsFSEvent}}
+
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>타임라인 ({{len .FindingsTimeline}})</h2></div>
+<div class="section-body">
+{{if .FindingsTimeline}}
+<div class="tl-filter-bar">
+<label>시작 <input type="datetime-local" id="tl-time-from"></label>
+<label>종료 <input type="datetime-local" id="tl-time-to"></label>
+<button type="button" id="tl-time-reset">초기화</button>
+</div>
+<div class="af-timeline" id="af-timeline">
+{{range $i, $f := .FindingsTimeline}}
+<div class="af-timeline-item{{if $f.IsAntiForensic}}{{if eq $f.AFCategory "삭제"}} n-del{{else if eq $f.AFCategory "변조"}} n-tam{{else if eq $f.AFCategory "은닉"}} n-hid{{end}}{{end}}" data-tl-time="{{$f.EventTimeSec}}">
+<div class="af-timeline-row">
+<div class="af-node"></div>
+<div class="af-timeline-content" onclick="this.parentElement.nextElementSibling.classList.toggle('open')">
+<div class="af-timeline-head">
+<span class="af-timeline-time">{{$f.EventTime}}</span>
+{{if $f.IsAntiForensic}}{{if eq $f.AFAction "삭제"}}<span class="badge-del">삭제</span>{{else if eq $f.AFAction "삭제 명령"}}<span class="badge-del">삭제 명령</span>{{else if eq $f.AFAction "변조"}}<span class="badge-tam">변조</span>{{else if eq $f.AFAction "변조 명령"}}<span class="badge-tam">변조 명령</span>{{else if eq $f.AFAction "은닉"}}<span class="badge-hid">은닉</span>{{else if eq $f.AFAction "흔적"}}<span class="badge-trace">흔적</span>{{else if eq $f.AFAction "다운로드"}}<span class="badge-dl">다운로드</span>{{else if eq $f.AFAction "설치"}}<span class="badge-tam">설치</span>{{else if eq $f.AFAction "설정"}}<span class="badge-tam">설정</span>{{else if eq $f.AFAction "실행"}}<span class="badge-del">실행</span>{{else if eq $f.AFAction "실행 명령"}}<span class="badge-del">실행 명령</span>{{else if eq $f.AFAction "권한"}}<span class="badge-tam">권한</span>{{else if eq $f.AFAction "등록"}}<span class="badge-tam">등록</span>{{else if eq $f.AFAction "파일"}}<span class="badge-trace">파일</span>{{else if eq $f.AFAction "방문"}}<span class="badge-dl">방문</span>{{end}}{{if $f.AFToolType}} <span class="tag af">{{$f.AFToolType}}</span>{{end}}{{end}}
+{{if $f.ToolName}}<span class="tag">{{$f.ToolName}}</span>{{end}}
+<span class="tag">{{$f.ArtifactType}}</span>
+{{if $f.EvidenceLabel}}<span class="ev-class" data-ev="{{$f.EvidenceClass}}">{{$f.EvidenceLabel}}</span>{{end}}
+</div>
+<div class="af-timeline-summary truncate">{{$f.Summary}}</div>
+</div>
+</div>
+<div class="af-timeline-detail"><strong>{{$f.Summary}}</strong><pre>{{$f.DataJSON}}</pre></div>
+</div>
+{{end}}
+</div>
+{{else}}<div class="empty">시각이 확인된 항목이 없습니다.</div>{{end}}
+</div>
+
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>시각 불명 ({{len .FindingsUnknownTime}})</h2></div>
+<div class="section-body">
+{{if .FindingsUnknownTime}}
+<table class="filterable sortable" data-page-size="100" style="margin-bottom:16px">
+<thead><tr>
+<th data-sort="cat">AF 분류</th>
+<th data-sort="type">Type</th>
+<th data-sort="collector">Source</th>
+<th data-sort="summary">Summary</th>
+<th data-sort="class" data-sort-type="number">증거 등급</th>
+</tr></thead>
+<tbody>
+{{range $i, $f := .FindingsUnknownTime}}
+<tr class="expandable{{if $f.IsAntiForensic}}{{if eq $f.AFCategory "삭제"}} af-del{{else if eq $f.AFCategory "변조"}} af-tam{{else if eq $f.AFCategory "은닉"}} af-hid{{else}} af-row{{end}}{{end}}" data-row-id="ut{{$i}}">
+<td style="white-space:nowrap">{{if $f.IsAntiForensic}}{{if eq $f.AFAction "삭제"}}<span class="badge-del">삭제</span>{{else if eq $f.AFAction "삭제 명령"}}<span class="badge-del">삭제 명령</span>{{else if eq $f.AFAction "변조"}}<span class="badge-tam">변조</span>{{else if eq $f.AFAction "변조 명령"}}<span class="badge-tam">변조 명령</span>{{else if eq $f.AFAction "은닉"}}<span class="badge-hid">은닉</span>{{else if eq $f.AFAction "흔적"}}<span class="badge-trace">흔적</span>{{else if eq $f.AFAction "다운로드"}}<span class="badge-dl">다운로드</span>{{else if eq $f.AFAction "설치"}}<span class="badge-tam">설치</span>{{else if eq $f.AFAction "설정"}}<span class="badge-tam">설정</span>{{else if eq $f.AFAction "실행"}}<span class="badge-del">실행</span>{{else if eq $f.AFAction "실행 명령"}}<span class="badge-del">실행 명령</span>{{else if eq $f.AFAction "권한"}}<span class="badge-tam">권한</span>{{else if eq $f.AFAction "등록"}}<span class="badge-tam">등록</span>{{else if eq $f.AFAction "파일"}}<span class="badge-trace">파일</span>{{else if eq $f.AFAction "방문"}}<span class="badge-dl">방문</span>{{end}}{{if $f.AFToolType}} <span class="tag af" style="white-space:nowrap">{{$f.AFToolType}}</span>{{end}}{{end}}</td>
+<td>{{$f.ArtifactType}}</td>
+<td>{{$f.CollectorID}}</td>
+<td class="truncate">{{$f.Summary}}</td>
+<td data-sort-value="{{$f.ClassOrder}}">{{if $f.EvidenceLabel}}<span class="ev-class" data-ev="{{$f.EvidenceClass}}">{{$f.EvidenceLabel}}</span>{{end}}</td>
+</tr>
+<tr class="detail-row" data-parent-id="ut{{$i}}">
+<td colspan="5"><strong>{{$f.Summary}}</strong><pre>{{$f.DataJSON}}</pre></td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{else}}<div class="empty">없습니다.</div>{{end}}
+</div>
+
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>FS Event ({{len .FindingsFSEvent}})</h2></div>
+<div class="section-body">
+{{if .FindingsFSEvent}}
+<table class="filterable sortable" data-page-size="100" style="margin-bottom:16px">
+<thead><tr>
+<th data-sort="cat">AF 분류</th>
+<th data-sort="time">시각(추정)</th>
+<th data-sort="collector">Source</th>
+<th data-sort="summary">Summary</th>
+<th data-sort="class" data-sort-type="number">증거 등급</th>
+</tr></thead>
+<tbody>
+{{range $i, $f := .FindingsFSEvent}}
+<tr class="expandable{{if $f.IsAntiForensic}}{{if eq $f.AFCategory "삭제"}} af-del{{else if eq $f.AFCategory "변조"}} af-tam{{else if eq $f.AFCategory "은닉"}} af-hid{{else}} af-row{{end}}{{end}}" data-row-id="fs{{$i}}">
+<td style="white-space:nowrap">{{if $f.IsAntiForensic}}{{if eq $f.AFAction "삭제"}}<span class="badge-del">삭제</span>{{else if eq $f.AFAction "삭제 명령"}}<span class="badge-del">삭제 명령</span>{{else if eq $f.AFAction "변조"}}<span class="badge-tam">변조</span>{{else if eq $f.AFAction "변조 명령"}}<span class="badge-tam">변조 명령</span>{{else if eq $f.AFAction "은닉"}}<span class="badge-hid">은닉</span>{{else if eq $f.AFAction "흔적"}}<span class="badge-trace">흔적</span>{{else if eq $f.AFAction "다운로드"}}<span class="badge-dl">다운로드</span>{{else if eq $f.AFAction "설치"}}<span class="badge-tam">설치</span>{{else if eq $f.AFAction "설정"}}<span class="badge-tam">설정</span>{{else if eq $f.AFAction "실행"}}<span class="badge-del">실행</span>{{else if eq $f.AFAction "실행 명령"}}<span class="badge-del">실행 명령</span>{{else if eq $f.AFAction "권한"}}<span class="badge-tam">권한</span>{{else if eq $f.AFAction "등록"}}<span class="badge-tam">등록</span>{{else if eq $f.AFAction "파일"}}<span class="badge-trace">파일</span>{{else if eq $f.AFAction "방문"}}<span class="badge-dl">방문</span>{{end}}{{if $f.AFToolType}} <span class="tag af" style="white-space:nowrap">{{$f.AFToolType}}</span>{{end}}{{end}}</td>
+<td class="mono" style="white-space:nowrap">{{if eq $f.EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{$f.EventTime}}{{end}}</td>
+<td>{{$f.CollectorID}}</td>
+<td class="truncate">{{$f.Summary}}</td>
+<td data-sort-value="{{$f.ClassOrder}}">{{if $f.EvidenceLabel}}<span class="ev-class" data-ev="{{$f.EvidenceClass}}">{{$f.EvidenceLabel}}</span>{{end}}</td>
+</tr>
+<tr class="detail-row" data-parent-id="fs{{$i}}">
+<td colspan="5"><strong>{{$f.Summary}}</strong><pre>{{$f.DataJSON}}</pre></td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{else}}<div class="empty">없습니다.</div>{{end}}
+</div>
+
+{{else}}<div class="empty">No findings detected.</div>{{end}}
+
+{{if .FileIDHistory}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>파일 ID 이동/이름변경 이력 ({{len .FileIDHistory}})</h2></div>
+<div class="section-body">
+{{range .FileIDHistory}}
+<div style="color:var(--text-muted);font-size:0.8em;padding:6px 0 2px" class="mono">file_id {{.FileID}}</div>
+<table style="width:100%;margin-bottom:12px">
+<thead><tr><th style="width:1%;white-space:nowrap"></th><th style="white-space:nowrap">시각(추정)</th><th>경로</th><th>Flags</th><th>Source</th></tr></thead>
+<tbody>
+{{range $j, $e := .Entries}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if $e.Renamed}}<span class="badge-tam">RENAME</span>{{else if $e.Removed}}<span class="badge-del">DELETE</span>{{else if eq $j 0}}<span class="tag">최초</span>{{end}}</td>
+<td class="mono" style="white-space:nowrap">{{if $e.EventTime}}{{$e.EventTime}}{{else}}<span style="color:var(--text-muted)">시각 불명</span>{{end}}</td>
+<td class="truncate">{{$e.Path}}</td>
+<td class="mono">{{$e.Flags}}</td>
+<td>{{$e.SourceFile}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+</div>
+{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: iCloud ==================== -->
+{{if .ICloudSections}}
+<section id="icloud-info">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">iCloud</h2>
+
+{{with .ICloudActivity}}
+{{range .Headline}}<div class="icloud-headline">{{.}}</div>{{end}}
+{{range .Groups}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.Verdict}} ({{.Count}}{{if .Total}} · {{.Total}}{{end}})</h2></div>
+<div class="section-body">
+<div class="section-note">{{.Detail}}</div>
+<table class="filterable sortable" data-page-size="100">
+<thead><tr><th>파일</th><th>크기</th><th data-sort="time">시각</th><th>경로</th></tr></thead>
+<tbody>
+{{range .Files}}
+<tr>
+<td class="truncate">{{.Name}}</td>
+<td class="mono" style="white-space:nowrap">{{.Size}}</td>
+<td class="mono" style="white-space:nowrap">{{if .When}}{{.When}}{{else}}<span style="color:var(--text-muted)">—</span>{{end}}</td>
+<td class="truncate mono">{{.Path}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{if .More}}<div class="section-note">크기순 상위 {{len .Files}}개만 표시 · 나머지 {{.More}}건은 아래 쿼리로 조회 (아래 원본 표도 상위 200건만 보여줍니다)</div>{{end}}
+{{if .Query}}
+<details class="sql-src"><summary>원본 테이블 <code>{{.Table}}</code> · 전체 조회 SQL</summary>
+<pre class="sql">{{.Query}}</pre>
+<div class="sql-how">artifacts.db 가 수 GB면 아래 DB 검색으로는 열 수 없습니다. 터미널에서: <code>sqlite3 artifacts-001.db</code> 로 열고 위 SQL 을 붙여넣으십시오.</div>
+</details>
+{{end}}
+</div>
+{{end}}
+{{end}}
+
+{{range .ICloudSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+{{if or (eq .ArtifactType "photos_library_original") (eq .ArtifactType "photos_derivative")}}<th>파일</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+{{if or (eq $section.ArtifactType "photos_library_original") (eq $section.ArtifactType "photos_derivative")}}<td>{{if $row.Link}}{{if $row.Renderable}}<a href="{{$row.Link}}" target="_blank" rel="noopener" title="원본 크기로 열기"><img src="{{$row.Link}}" class="thumb" loading="lazy" alt="" onerror="this.style.display=&#39;none&#39;;this.nextElementSibling.style.display=&#39;inline&#39;"><span class="thumb-fallback">이미지 없음 (files/ 폴더 필요)</span></a>{{else}}<span class="no-preview" title="브라우저가 표시할 수 없는 형식입니다. 원본 파일은 수집물에 그대로 보존되어 있습니다.">미리보기 불가 <span class="mono">{{$row.LinkExt}}</span></span> <a href="{{$row.Link}}" download title="파일을 내려받습니다">내려받기</a>{{end}}{{else}}-{{end}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+</div>
+</section>
+{{end}}
+
+<!-- ==================== TOP DASHBOARD: Spotlight ==================== -->
+{{with .Spotlight}}
+<section id="spotlight-info">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">Spotlight</h2>
+{{range .Headline}}<div class="icloud-headline">{{.}}</div>{{end}}
+
+{{if .Volumes}}
+<div class="section-note" style="padding-bottom:2px;padding-top:10px">볼륨별 인덱싱 상태</div>
+<table class="filterable sortable">
+<thead><tr><th>볼륨</th><th>상태</th><th>mdutil 출력</th></tr></thead>
+<tbody>
+{{range .Volumes}}
+<tr>
+<td class="mono">{{.Volume}}</td>
+<td>{{if eq .State "활성"}}<span class="badge badge-ok">활성</span>{{else if .Off}}<span class="badge badge-warn">비활성</span>{{else}}<span class="badge badge-unknown" title="mdutil 출력을 활성/비활성 어느 쪽으로도 읽을 수 없었습니다. 비활성이라는 뜻이 아닙니다.">확인 불가</span>{{end}}</td>
+<td class="mono" style="color:var(--text-muted)">{{.Raw}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+
+{{if .Groups}}
+<div class="section-note" style="padding-bottom:2px;padding-top:14px">수집된 인덱스 저장소 &middot; {{.Size}}</div>
+<table>
+<thead><tr><th>구분</th><th>파일 수</th><th>크기</th><th>설명</th></tr></thead>
+<tbody>
+{{range .Groups}}
+<tr>
+<td>{{.Kind}}</td>
+<td class="mono" style="white-space:nowrap">{{.Count}}</td>
+<td class="mono" style="white-space:nowrap">{{.Size}}</td>
+<td style="color:var(--text-muted)">{{.Note}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{if .Query}}
+<details class="sql-src"><summary>원본 테이블 <code>spotlight_store_file</code> &middot; 전체 조회 SQL</summary>
+<pre class="sql">{{.Query}}</pre>
+<div class="sql-how">artifacts.db 가 수 GB면 아래 DB 검색으로는 열 수 없습니다. 터미널에서: <code>sqlite3 artifacts-001.db</code> 로 열고 위 SQL 을 붙여넣으십시오.</div>
+</details>
+{{end}}
+{{end}}
+
+{{if .Matches}}
+<div class="section-header" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>캐시 본문에서 걸린 도구 키워드 ({{.MatchN}})</h2></div>
+<div class="section-body">
+<div class="section-note">캐시 파일은 숫자 이름뿐이라 어느 문서에서 추출된 글인지 알 수 없습니다. 문맥을 보고 판단하십시오 — 도구 자체의 로그일 수도, 그 이름이 적힌 문서일 수도 있습니다. 걸린 것은 거르지 않고 전부 싣습니다.</div>
+<table class="filterable sortable" data-page-size="50">
+<thead><tr><th>도구</th><th>키워드</th><th data-sort="num">횟수</th><th>캐시 파일</th><th>문맥</th></tr></thead>
+<tbody>
+{{range .Matches}}
+<tr>
+<td style="white-space:nowrap">{{.Tool}}</td>
+<td class="mono">{{.Keyword}}</td>
+<td class="mono" style="white-space:nowrap">{{.Count}}</td>
+<td class="mono" style="white-space:nowrap">{{.Name}}</td>
+<td style="font-size:0.85em;color:var(--text-muted)">{{.Context}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+<details class="sql-src"><summary>원본 테이블 <code>spotlight_cache_match</code> &middot; 전체 조회 SQL</summary>
+<pre class="sql">SELECT tool, keyword, match_count, name, path, context FROM spotlight_cache_match ORDER BY tool, match_count DESC;</pre>
+</details>
+</div>
+{{end}}
+
+{{if .Apps}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>Spotlight가 색인한 응용 프로그램 ({{.AppCount}})</h2></div>
+<div class="section-body">
+<table class="filterable sortable" data-page-size="100">
+<thead><tr><th>이름</th><th>번들 ID</th></tr></thead>
+<tbody>
+{{range .Apps}}<tr><td>{{.Name}}</td><td class="mono">{{.BundleID}}</td></tr>{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+
+</div>
+</section>
+{{end}}
+
+<!-- ==================== TOP DASHBOARD: 네트워크 정보 ==================== -->
+<section id="network-info">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">네트워크 정보</h2>
+{{if .NetworkSections}}
+{{range .NetworkSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{else}}<div class="empty">네트워크 정보가 없습니다.</div>{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: 브라우저 ==================== -->
+<section id="browser-info">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">브라우저</h2>
+{{if .BrowserSections}}
+{{range .BrowserSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{else}}<div class="empty">브라우저 정보가 없습니다.</div>{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: SSH ==================== -->
+<section id="ssh-info">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">SSH</h2>
+{{if .SSHSections}}
+{{range .SSHSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{else}}<div class="empty">SSH 정보가 없습니다.</div>{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: 로그 ==================== -->
+<section id="log-info">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">로그</h2>
+{{range .ParseGaps}}{{if .UnifiedLog}}<div style="margin:0 0 10px;font-size:0.85em"><span class="badge badge-warn" style="text-transform:none">{{.What}} 없음</span> <span style="white-space:pre-line">{{.Detail}}</span></div>{{end}}{{end}}
+{{if .LogSections}}
+{{range .LogSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{else}}<div class="empty">로그 정보가 없습니다.</div>{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: 유저 아티팩트 ==================== -->
+<section id="artifacts-user">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">유저 아티팩트</h2>
+{{if .UserArtifactSections}}
+{{range .UserArtifactSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{if eq .ArtifactType "mail_message_body"}}<th>From</th><th>To</th><th>Subject</th><th>Body</th>{{else}}{{range .Columns}}<th>{{.}}</th>{{end}}{{end}}
+{{if or (eq .ArtifactType "photos_library_original") (eq .ArtifactType "photos_derivative")}}<th>파일</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+{{if or (eq $section.ArtifactType "photos_library_original") (eq $section.ArtifactType "photos_derivative")}}<td>{{if $row.Link}}{{if $row.Renderable}}<a href="{{$row.Link}}" target="_blank" rel="noopener" title="원본 크기로 열기"><img src="{{$row.Link}}" class="thumb" loading="lazy" alt="" onerror="this.style.display=&#39;none&#39;;this.nextElementSibling.style.display=&#39;inline&#39;"><span class="thumb-fallback">이미지 없음 (files/ 폴더 필요)</span></a>{{else}}<span class="no-preview" title="브라우저가 표시할 수 없는 형식입니다. 원본 파일은 수집물에 그대로 보존되어 있습니다.">미리보기 불가 <span class="mono">{{$row.LinkExt}}</span></span> <a href="{{$row.Link}}" download title="파일을 내려받습니다">내려받기</a>{{end}}{{else}}-{{end}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{else}}<div class="empty">유저 아티팩트가 없습니다.</div>{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: 시스템 아티팩트 ==================== -->
+<section id="artifacts-system">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">시스템 아티팩트</h2>
+{{if .SystemArtifactSections}}
+{{range .SystemArtifactSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{else}}<div class="empty">시스템 아티팩트가 없습니다.</div>{{end}}
+</div>
+</section>
+
+<!-- ==================== TOP DASHBOARD: 통합 아티팩트 ==================== -->
+<section id="artifacts-mixed">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">통합 아티팩트</h2>
+{{if .MixedArtifactSections}}
+{{range .MixedArtifactSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{else}}<div class="empty">통합 아티팩트가 없습니다.</div>{{end}}
+</div>
+</section>
+
+<!-- ==================== COLLECTOR STATS ==================== -->
+<section id="stats">
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>Collector Statistics</h2></div>
+<div class="section-body">
+{{if .CollectorStats}}
+<table class="sortable">
+<thead><tr>
+<th data-sort="id">Collector</th>
+<th data-sort="count" data-sort-type="number">Artifacts</th>
+<th data-sort="dur">Duration</th>
+<th>Status</th>
+</tr></thead>
+<tbody>
+{{range .CollectorStats}}
+<tr>
+<td>{{.ID}}</td>
+<td data-sort-value="{{.Count}}">{{.Count}}</td>
+<td>{{.Duration}}</td>
+<td>{{if .Success}}<span class="badge badge-ok">OK</span>{{else}}<span class="badge badge-warn">Failed</span>{{end}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+</div>
+</section>
+
+<!-- ==================== 진단 (이 실행 자체의 기록) ==================== -->
+{{if .DiagnosticSections}}
+<section id="diagnostics">
+<div class="header-card">
+<h2 style="color:var(--accent);margin-bottom:8px">진단</h2>
+{{range .DiagnosticSections}}
+{{$section := .}}
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>{{.ArtifactType}}</h2></div>
+<div class="section-body">
+<div class="section-note">{{.RowCount}}건{{if .Truncated}} &middot; 상위 {{len .Rows}}건만 표시{{end}}{{if .Note}} &middot; {{.Note}}{{end}}</div>
+{{if .Truncated}}<details class="sql-src"><summary>전체 {{.RowCount}}건 조회 SQL</summary><pre class="sql">sqlite3 artifacts-001.db
+.headers on
+.mode column
+SELECT * FROM "{{.ArtifactType}}" LIMIT 50 OFFSET {{len .Rows}};</pre><div class="sql-how">artifacts.db 가 3GB 를 넘으면 아래 DB 검색으로는 열 수 없습니다.</div></details>{{end}}
+<table class="filterable sortable" data-page-size="100">
+<thead><tr>
+<th data-sort="time">시각</th>
+{{range .Columns}}<th>{{.}}</th>{{end}}
+</tr></thead>
+<tbody>
+{{range .Rows}}
+{{$row := .}}
+<tr>
+<td class="mono" style="white-space:nowrap">{{if eq .EventTime "시각 불명"}}<span style="color:var(--text-muted)">시각 불명</span>{{else}}{{.EventTime}}{{end}}</td>
+{{range $section.Columns}}<td class="truncate mono">{{index $row.Values .}}</td>{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+</div>
+</section>
+{{end}}
+
+<!-- ==================== DB EXPLORER ==================== -->
+<section id="explorer">
+<div class="section-header collapsed" onclick="toggleSection(this)"><span class="toggle">&#9660;</span><h2>DB 검색</h2></div>
+<div class="section-body">
+
+<div id="explorer-loader">
+<div id="explorer-drop">
+<div>artifacts.db 파일을 여기로 드래그하거나 클릭해서 선택하세요</div>
+<div class="hint">이 리포트와 같은 실행에서 생성된 artifacts.db여야 합니다</div>
+<input type="file" id="explorer-file-input" accept=".db" style="display:none">
+</div>
+<div id="explorer-status"></div>
+</div>
+
+<div id="explorer-ui" style="display:none">
+<div class="explorer-toolbar">
+<select id="explorer-type"></select>
+<input type="text" id="explorer-search" placeholder="모든 테이블에서 검색">
+<button id="explorer-search-run">검색</button>
+<span class="live-info" id="explorer-busy"></span>
+</div>
+<div class="explorer-toolbar" id="explorer-range">
+<label class="range-lbl"><input type="checkbox" id="range-on"> 기간 지정</label>
+<label class="range-lbl">시작 <input type="datetime-local" id="range-from" disabled></label>
+<label class="range-lbl">종료 <input type="datetime-local" id="range-to" disabled></label>
+<button id="range-run" disabled>기간 조회</button>
+<span class="range-status" id="range-status"></span>
+</div>
+<!-- Only shown when the analyzer is answering queries. In a browser the
+     database has to be loaded into sql.js first and a free SQL box over
+     it would be the same 3GB ceiling with extra steps. -->
+<div id="explorer-sql" style="display:none">
+<textarea id="explorer-sql-text" rows="3" spellcheck="false" placeholder="SELECT * FROM install_log WHERE message LIKE '%Reset%' LIMIT 100"></textarea>
+<div class="explorer-sql-row">
+<button id="explorer-sql-run">실행 (Ctrl+Enter)</button>
+<button id="explorer-sql-back">표 보기로</button>
+<span class="status" id="explorer-sql-status"></span>
+</div>
+</div>
+<div id="explorer-meta"></div>
+<table class="mono">
+<thead><tr id="explorer-thead"></tr></thead>
+<tbody id="explorer-tbody"></tbody>
+</table>
+<div id="explorer-pager" class="pager"></div>
+</div>
+</div>
+</section>
+
+<footer>mac용 AF수집도구 &middot; Generated {{.GeneratedAt}}</footer>
+</main>
+
+<script>
+function toggleSection(h){h.classList.toggle('collapsed')}
+
+/* Search */
+var si=document.getElementById('search');
+var srEl=document.getElementById('search-result');
+
+// Which collapsible section a matched row sits in. Needed because almost
+// every section is collapsed on load: a match inside one is filtered
+// correctly and still shows nothing on screen, which reads exactly like no
+// match at all. Naming the section -- and making it clickable -- is the
+// difference between "0 results" and "3 results, here".
+function searchSectionOf(el){
+var body=el.closest('.section-body');
+if(body){
+var h=body.previousElementSibling;
+while(h&&!h.classList.contains('section-header'))h=h.previousElementSibling;
+if(h){var t=h.querySelector('h2');return{name:t?t.textContent.trim():'(이름 없는 섹션)',header:h};}}
+var sec=el.closest('section');
+if(sec){var t2=sec.querySelector('h2');if(t2)return{name:t2.textContent.trim(),header:null};}
+return{name:'기타',header:null};}
+
+// Both sides composed (NFC): what is typed is composed, but a Mac path is
+// stored decomposed, so "설정" found nothing in a path that shows 설정.
+si.addEventListener('input',function(){var t=this.value.normalize('NFC').toLowerCase();
+var hits=0,bySection=[],seen={};
+function mark(r){
+var m=!t||r.textContent.normalize('NFC').toLowerCase().indexOf(t)!==-1;
+if(m)r.classList.remove('hidden-search');else r.classList.add('hidden-search');
+if(m&&t){
+hits++;
+var s=searchSectionOf(r);
+if(seen[s.name]===undefined){seen[s.name]=bySection.length;bySection.push({name:s.name,header:s.header,n:0});}
+bySection[seen[s.name]].n++;}}
+
+document.querySelectorAll('.filterable tbody tr:not(.detail-row)').forEach(mark);
+document.querySelectorAll('.af-timeline-item').forEach(mark);
+
+if(!t){srEl.innerHTML='';return;}
+if(!hits){srEl.innerHTML='<span class="none">일치하는 항목이 없습니다.</span>'
++' 검색은 이 페이지에 그려진 행만 훑습니다 — 각 표는 상위 일부만 표시하므로, 전체는 아래 DB 검색이나 각 섹션의 조회 SQL 로 확인하십시오.';
+return;}
+bySection.sort(function(a,b){return b.n-a.n;});
+srEl.innerHTML='<b>'+hits+'건</b> 일치 &middot; 섹션을 누르면 펼쳐집니다: ';
+bySection.forEach(function(s){
+var c=document.createElement('span');
+c.className='sr-chip';
+c.innerHTML=s.name.replace(/</g,'&lt;')+'<span class="n">'+s.n+'</span>';
+c.addEventListener('click',function(){
+if(s.header){s.header.classList.remove('collapsed');s.header.scrollIntoView({behavior:'smooth',block:'start'});}
+else{var any=document.querySelector('.filterable tbody tr:not(.hidden-search):not(.detail-row)');if(any)any.scrollIntoView({behavior:'smooth',block:'center'});}});
+srEl.appendChild(c);});});
+
+document.addEventListener('keydown',function(e){
+if(e.key==='/'&&document.activeElement!==si){e.preventDefault();si.focus()}
+if(e.key==='Escape'){si.value='';si.dispatchEvent(new Event('input'));si.blur()}});
+
+/* Column sorting */
+document.querySelectorAll('th[data-sort]').forEach(function(th){
+th.addEventListener('click',function(){var table=this.closest('table'),tbody=table.querySelector('tbody'),
+idx=Array.prototype.indexOf.call(this.parentNode.children,this),isNum=this.dataset.sortType==='number',
+asc=!this.classList.contains('asc');
+this.parentNode.querySelectorAll('th').forEach(function(h){h.classList.remove('asc','desc')});
+this.classList.add(asc?'asc':'desc');
+var rows=Array.from(tbody.querySelectorAll('tr:not(.detail-row)'));
+rows.sort(function(a,b){var av=a.children[idx]?(a.children[idx].dataset.sortValue||a.children[idx].textContent.trim()):'',
+bv=b.children[idx]?(b.children[idx].dataset.sortValue||b.children[idx].textContent.trim()):'';
+if(isNum)return asc?(parseFloat(av)||0)-(parseFloat(bv)||0):(parseFloat(bv)||0)-(parseFloat(av)||0);
+return asc?av.localeCompare(bv):bv.localeCompare(av)});
+rows.forEach(function(r){tbody.appendChild(r);
+var d=tbody.querySelector('tr[data-parent-id="'+r.dataset.rowId+'"]');if(d)tbody.appendChild(d)});
+var tbl=this.closest('table');if(tbl._pgState){tbl._pgState.page=0;if(tbl._pgRender)tbl._pgRender();}})});
+
+/* Expandable finding rows */
+document.querySelectorAll('tr.expandable').forEach(function(r){
+r.addEventListener('click',function(){this.classList.toggle('open');
+var d=this.nextElementSibling;if(d&&d.classList.contains('detail-row'))d.classList.toggle('open')})});
+
+/* IOC tag styling */
+document.querySelectorAll('.tag').forEach(function(t){
+  var txt=t.textContent.trim();
+  if(txt.startsWith('ioc_match'))t.classList.add('ioc');
+  if(txt.startsWith('antiforensic:'))t.classList.add('af');
+});
+
+/* Sidebar nav: click sets active + scroll tracking */
+var navLinks=document.querySelectorAll('#sidebar nav a');
+navLinks.forEach(function(link){
+link.addEventListener('click',function(){
+navLinks.forEach(function(a){a.classList.remove('active')});
+this.classList.add('active')})});
+
+var sections=document.querySelectorAll('main > section[id]');
+var scrollTimer;
+window.addEventListener('scroll',function(){
+clearTimeout(scrollTimer);
+scrollTimer=setTimeout(function(){
+var current='';
+sections.forEach(function(s){
+var rect=s.getBoundingClientRect();
+if(rect.top<=120)current=s.id});
+if(current){navLinks.forEach(function(a){a.classList.remove('active')});
+var l=document.querySelector('#sidebar nav a[href="#'+current+'"]');
+if(l)l.classList.add('active')}},50)});
+
+/* Set initial active */
+if(navLinks.length>0)navLinks[0].classList.add('active');
+
+/* Pagination */
+function initPagination(){
+document.querySelectorAll('table[data-page-size]').forEach(function(table){
+var ps=parseInt(table.dataset.pageSize)||100;
+var tbody=table.querySelector('tbody');if(!tbody)return;
+var allRows=Array.from(tbody.querySelectorAll('tr:not(.detail-row)'));
+if(allRows.length<=ps)return;/* no pagination needed for small tables */
+
+var pager=document.createElement('div');pager.className='pager';
+table.parentNode.insertBefore(pager,table.nextSibling);
+
+table._pgState={page:0,size:ps,pager:pager};
+
+function getVisibleRows(t){
+var rows=Array.from(t.querySelector('tbody').querySelectorAll('tr:not(.detail-row)'));
+return rows.filter(function(r){return !r.classList.contains('hidden-search')&&!r.classList.contains('hidden-timerange')});}
+
+function renderPage(t){
+var st=t._pgState,rows=getVisibleRows(t),total=rows.length,pages=Math.ceil(total/st.size);
+if(st.page>=pages)st.page=Math.max(0,pages-1);
+rows.forEach(function(r,i){
+var show=i>=st.page*st.size&&i<(st.page+1)*st.size;
+r.style.display=show?'':'none';
+var d=r.nextElementSibling;
+if(d&&d.classList.contains('detail-row'))d.style.display=show&&d.classList.contains('open')?'table-row':'none';
+});
+var start=total?st.page*st.size+1:0,end=Math.min((st.page+1)*st.size,total);
+var h='<span class="pager-info">'+start+'-'+end+' of '+total+'</span>';
+h+='<span class="pager-btns">';
+h+='<button data-pg="first"'+(st.page===0?' disabled':'')+'>&#171;</button>';
+h+='<button data-pg="prev"'+(st.page===0?' disabled':'')+'>&#8249;</button>';
+var maxBtns=5,startP=Math.max(0,st.page-2),endP=Math.min(pages,startP+maxBtns);
+if(endP-startP<maxBtns)startP=Math.max(0,endP-maxBtns);
+for(var p=startP;p<endP;p++){
+h+='<button data-pg="'+p+'"'+(p===st.page?' class="active"':'')+'>'+String(p+1)+'</button>';}
+h+='<button data-pg="next"'+(st.page>=pages-1?' disabled':'')+'>&#8250;</button>';
+h+='<button data-pg="last"'+(st.page>=pages-1?' disabled':'')+'>&#187;</button>';
+h+=' <select data-pg="size">';
+[50,100,250,500].forEach(function(n){h+='<option value="'+n+'"'+(n===st.size?' selected':'')+'>'+n+'/page</option>';});
+h+='</select></span>';
+st.pager.innerHTML=h;
+st.pager.querySelectorAll('button[data-pg]').forEach(function(b){
+b.addEventListener('click',function(){
+var a=this.dataset.pg,p=pages;
+if(a==='first')st.page=0;
+else if(a==='prev')st.page=Math.max(0,st.page-1);
+else if(a==='next')st.page=Math.min(p-1,st.page+1);
+else if(a==='last')st.page=p-1;
+else st.page=parseInt(a);
+renderPage(t);});});
+st.pager.querySelector('select[data-pg="size"]').addEventListener('change',function(){
+st.size=parseInt(this.value);st.page=0;renderPage(t);});}
+
+renderPage(table);
+table._pgRender=function(){renderPage(table);};});}
+
+initPagination();
+
+/* Hook search into pagination */
+var origSearch=si.oninput;
+si.addEventListener('input',function(){
+setTimeout(function(){
+document.querySelectorAll('table[data-page-size]').forEach(function(t){
+if(t._pgState){t._pgState.page=0;if(t._pgRender)t._pgRender();}});},10);});
+
+/* AF 타임라인 시간대 필터 */
+(function(){
+var fromEl=document.getElementById('tl-time-from'),toEl=document.getElementById('tl-time-to');
+if(!fromEl||!toEl)return;
+var resetBtn=document.getElementById('tl-time-reset');
+function apply(){
+var fromSec=fromEl.value?Math.floor(new Date(fromEl.value).getTime()/1000):null;
+var toSec=toEl.value?Math.floor(new Date(toEl.value).getTime()/1000):null;
+document.querySelectorAll('.af-timeline-item[data-tl-time]').forEach(function(r){
+var t=parseInt(r.dataset.tlTime,10);
+var ok=(fromSec===null||t>=fromSec)&&(toSec===null||t<=toSec);
+if(ok)r.classList.remove('hidden-timerange');else r.classList.add('hidden-timerange');});}
+fromEl.addEventListener('change',apply);
+toEl.addEventListener('change',apply);
+resetBtn.addEventListener('click',function(){fromEl.value='';toEl.value='';apply();});
+})();
+</script>
+
+<!-- ==================== 검색 구문 · 시각 컬럼 (공유) ====================
+     Three different search boxes -- the live section tables, the "원본
+     테이블" blocks and the DB Explorer -- each built the same
+     (col||col||...) LIKE '%text%' by hand. One parser now serves all
+     three, so an operator who learns the syntax in one box has learned it
+     everywhere, and the period filter below resolves a table's time
+     column the same way the section tables do.
+
+     The operators are the Korean words, because they are what the box can
+     say in the space it has:
+
+       그리고   공백도 같은 뜻     rm 그리고 csrutil
+       또는                        rm 또는 srm
+       제외     -접두사도 같은 뜻   rm 제외 iso
+       "따옴표" 안은 구문 그대로    "rm -P /tmp"
+
+     AND / OR / NOT and | also work, for anyone who reaches for them
+     first. 또는 binds tighter than 그리고: `a 또는 b c` is (a 또는 b)
+     그리고 c. A single word with no operators means exactly what it
+     meant before.
+-->
+<script>
+(function(){
+function qi(n){return '"'+String(n).replace(/"/g,'""')+'"';}
+
+var OR_W={'또는':1,'OR':1},AND_W={'그리고':1,'AND':1},NOT_W={'제외':1,'NOT':1};
+
+// tokens() walks the text once. Quoted runs stay whole so a path or a
+// command line with spaces -- or the word 또는 itself -- can be searched
+// for as typed.
+function tokens(text){
+var out=[],i=0,n=text.length;
+while(i<n){
+var ch=text.charAt(i);
+if(ch===' '||ch==='\t'){i++;continue;}
+if(ch==='|'){out.push({op:'or'});i++;continue;}
+var neg=false;
+if(ch==='-'&&i+1<n&&text.charAt(i+1)!==' '){neg=true;i++;}
+var word='',quoted=false;
+if(text.charAt(i)==='"'){
+quoted=true;i++;
+while(i<n&&text.charAt(i)!=='"'){word+=text.charAt(i);i++;}
+i++;
+}else{
+while(i<n&&text.charAt(i)!==' '&&text.charAt(i)!=='\t'&&text.charAt(i)!=='|'){
+word+=text.charAt(i);i++;}}
+if(!word)continue;
+if(!quoted){
+if(OR_W[word]){out.push({op:'or'});continue;}
+if(AND_W[word])continue;
+if(NOT_W[word]){out.push({op:'not'});continue;}}
+out.push({term:word,neg:neg});}
+return out;}
+
+// parse() folds the tokens into AND-groups of OR-terms.
+function parse(text){
+var groups=[],orNext=false,notNext=false;
+tokens(text).forEach(function(t){
+if(t.op==='or'){orNext=true;return;}
+if(t.op==='not'){notNext=true;return;}
+var term={text:t.term,neg:t.neg||notNext};
+notNext=false;
+if(orNext&&groups.length)groups[groups.length-1].push(term);
+else groups.push([term]);
+orNext=false;});
+return groups;}
+
+// where() builds the clause over every column of the result, which is what
+// makes a search find a tool name in whichever column that table happens
+// to keep it in.
+function where(cols,text){
+var groups=parse(text||'');
+if(!groups.length)return {sql:'',args:[]};
+var cat='('+cols.map(function(c){return 'IFNULL('+qi(c)+",'')";}).join("||'\\u0001'||")+')';
+var parts=[],args=[];
+groups.forEach(function(g){
+parts.push('('+g.map(function(t){
+// Both spellings of the term. What is typed is composed (NFC); a path
+// macOS recorded is decomposed (NFD). LIKE compares bytes, so "설정"
+// found 0 of the 195 fs_event rows whose path shows 설정.
+var forms=[t.text.normalize('NFC')],d=t.text.normalize('NFD');
+if(d!==forms[0])forms.push(d);
+var cl=forms.map(function(f){args.push('%'+f+'%');return cat+(t.neg?' NOT LIKE ?':' LIKE ?');});
+return cl.length>1?'('+cl.join(t.neg?' AND ':' OR ')+')':cl[0];}).join(' OR ')+')');});
+return {sql:' WHERE '+parts.join(' AND '),args:args};}
+
+function hint(base){return base+' — 공백/그리고 · 또는 · 제외';}
+
+// Which column carries the event time, per artifact type. Kept here rather
+// than in one of the consumers because the period filter and the section
+// tables have to agree on it: if they drift, a row the section shows at
+// 02:18 stops turning up in a period that contains 02:18.
+var GENERIC=['visit_time','last_visit_time','mod_time','timestamp_field','event_time_field','last_modified'];
+var SPECIFIC={system_application:['install_time'],user_application:['install_time'],
+recent_file:['date_added'],app_usage:['start_time']};
+
+function timeExpr(type,cols){
+var cand=['event_time'].concat(SPECIFIC[type]||[]).concat(GENERIC).filter(function(c){
+return cols.indexOf(c)>=0;});
+var parts=cand.map(function(c){return 'NULLIF('+qi(c)+",'')";});
+if(!parts.length)return '';
+// SQLite's COALESCE needs at least two arguments, and plenty of tables
+// have exactly one time column -- fs_event has only event_time.
+return parts.length===1?parts[0]:'COALESCE('+parts.join(',')+')';}
+
+window.__reportSearch={where:where,hint:hint,timeExpr:timeExpr};
+})();
+</script>
+
+<!-- sql.js (github.com/sql-js/sql.js, MIT) -- vendored, runs entirely
+     client-side. Powers the DB Explorer section above. -->
+<script>
+{{.SQLJSGlue}}
+</script>
+<script>
+var SQLJS_WASM_B64="{{.SQLJSWasmB64}}";
+(function(){
+var dropEl=document.getElementById('explorer-drop');
+if(!dropEl)return; /* section not present in this build */
+var fileInput=document.getElementById('explorer-file-input');
+var statusEl=document.getElementById('explorer-status');
+var loaderEl=document.getElementById('explorer-loader');
+var uiEl=document.getElementById('explorer-ui');
+var typeSel=document.getElementById('explorer-type');
+var searchInput=document.getElementById('explorer-search');
+var thead=document.getElementById('explorer-thead');
+var tbody=document.getElementById('explorer-tbody');
+var pagerEl=document.getElementById('explorer-pager');
+
+var db=null,SQL=null,sqlReady=null;
+var state={type:'',search:'',page:0,size:100,total:0,sql:'',range:null};
+// Row count per table, from the table list's own count query. The search
+// reads tables smallest first by it.
+var tableCounts={};
+// The value of the 전체 검색 entry at the top of the table list, and the
+// entry itself (its label carries a running search's progress).
+var ALL='',allOpt=null;
+window.getExplorerDB=function(){return db;};
+
+// When this report is open inside the analyzer, SQL runs there, against the
+// artifacts.db the report was generated from. sql.js has to load the whole
+// database into WASM32 memory and refuses anything over 3GB, which on a
+// real collection means the Explorer cannot open its own database -- the
+// 2026-11-09 one is 5.1GB. The analyzer is already sitting next to the file
+// with SQLite linked in, so there it opens in 2ms and pages in 2ms.
+//
+// Nothing here assumes the analyzer. The endpoint is asked for once and
+// everything falls back to sql.js when nothing answers, so a report opened
+// as a file, mailed, or archived behaves exactly as it did before.
+var nativeMode=false;
+var sqlBox=document.getElementById('explorer-sql');
+var sqlText=document.getElementById('explorer-sql-text');
+var sqlStatus=document.getElementById('explorer-sql-status');
+var metaEl=document.getElementById('explorer-meta');
+
+function nativeQuery(sql,args){
+return fetch('query',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({sql:sql,args:args||[]})})
+.then(function(r){
+if(!r.ok)throw new Error('HTTP '+r.status);
+return r.json();})
+.then(function(j){
+if(j.error)throw new Error(j.error);
+return {columns:j.columns||[],rows:j.rows||[],truncated:!!j.truncated,ms:j.elapsed_ms};});}
+
+function sqljsQuery(sql,args){
+var stmt=db.prepare(sql);
+if(args&&args.length)stmt.bind(args);
+var cols=stmt.getColumnNames(),rows=[];
+while(stmt.step())rows.push(stmt.get());
+stmt.free();
+return {columns:cols,rows:rows,truncated:false,ms:null};}
+
+// One shape for both backends -- {columns, rows:[[...]]} as a promise -- so
+// everything below has a single code path instead of a branch per query.
+function dbQuery(sql,args){
+if(nativeMode)return nativeQuery(sql,args);
+if(!db)return Promise.reject(new Error('DB가 아직 로드되지 않았습니다'));
+try{return Promise.resolve(sqljsQuery(sql,args));}
+catch(e){return Promise.reject(e);}}
+
+function rowObj(cols,row){var o={};for(var i=0;i<cols.length;i++)o[cols[i]]=row[i];return o;}
+
+function base64ToUint8Array(b64){
+var raw=atob(b64);
+var arr=new Uint8Array(raw.length);
+for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);
+return arr;}
+
+function initSql(){
+if(sqlReady)return sqlReady;
+statusEl.textContent='SQLite 엔진 초기화 중...';
+sqlReady=initSqlJs({wasmBinary:base64ToUint8Array(SQLJS_WASM_B64)}).then(function(mod){SQL=mod;});
+return sqlReady;}
+
+// sql.js is a standard 32-bit WASM build: the whole file has to fit as a JS
+// ArrayBuffer, then gets copied again into the WASM module's own linear
+// memory (hard-capped at 4GB by WASM32 itself, well below that in practice
+// once the browser tab's other memory use is counted). A real collection's
+// artifacts.db can run into multiple GB (fs_event/unified_log tables alone),
+// so this is a genuine, load-bearing ceiling of this in-browser DB Explorer
+// -- not a bug, but a size a file can realistically be too big to hit.
+var SIZE_WARN_BYTES=1.5*1024*1024*1024;
+// Refuse rather than hang. 3GB leaves room for sql.js's own working set and
+// the tab's other memory inside the 4GB WASM32 cap; a verified collection's
+// artifacts.db was 4.2GB, which could never have loaded.
+var SIZE_REFUSE_BYTES=3*1024*1024*1024;
+function formatBytes(n){
+if(n>=1024*1024*1024)return (n/1024/1024/1024).toFixed(1)+'GB';
+if(n>=1024*1024)return (n/1024/1024).toFixed(1)+'MB';
+return n+'B';}
+
+function loadFile(file){
+
+// Past the hard ceiling, attempting the load is worse than refusing it: the
+// tab freezes for minutes and then fails anyway, and the examiner is left
+// with no idea what to do instead. Say so up front and hand over the command
+// that does work. Below the ceiling but above the warning line, still try --
+// it often succeeds, and only the machine in front of us knows its own memory.
+if(file.size>SIZE_REFUSE_BYTES){
+statusEl.innerHTML='<strong>이 파일('+formatBytes(file.size)+')은 브라우저에서 열 수 없습니다.</strong>'
++' sql.js 는 DB 전체를 메모리에 올리고, WASM32 의 상한은 4GB 입니다.'
++'<div style="margin-top:8px">터미널에서 조회하십시오:</div>'
++'<pre class="sql">sqlite3 '+(file.name||'artifacts-001.db')+'\n'
++'.tables\n'
++'.headers on\n'
++'.mode column</pre>'
++'<div style="color:var(--text-muted)">각 섹션의 "전체 조회 SQL" 을 펼치면 그 항목을 그대로 뽑는 쿼리가 있습니다.</div>';
+return;}
+if(file.size>SIZE_WARN_BYTES){
+statusEl.textContent='파일 크기 '+formatBytes(file.size)+' -- 브라우저 메모리 한계(수 GB) 근처라 로딩이 실패하거나 탭이 멈출 수 있습니다. 시도 중...';
+}else{
+statusEl.textContent='DB 로딩 중...';}
+var reader=new FileReader();
+reader.onload=function(ev){
+initSql().then(function(){
+try{
+db=new SQL.Database(new Uint8Array(ev.target.result));
+onDbLoaded();
+}catch(err){statusEl.textContent='DB 열기 실패 ('+formatBytes(file.size)+'): '+err.message+' -- 파일이 너무 커서 sql.js(WASM) 메모리 한계를 넘었을 가능성이 높습니다.';}
+}).catch(function(err){statusEl.textContent='SQLite 엔진 로딩 실패: '+err.message;});};
+reader.onerror=function(){
+var e=reader.error;
+statusEl.textContent='파일 읽기 실패 ('+formatBytes(file.size)+'): '+(e?(e.name+(e.message?' - '+e.message:'')):'알 수 없는 오류')+' -- 파일이 너무 커서 브라우저가 메모리에 올리지 못했을 가능성이 높습니다.';};
+reader.readAsArrayBuffer(file);}
+
+dropEl.addEventListener('click',function(){fileInput.click();});
+dropEl.addEventListener('dragover',function(e){e.preventDefault();dropEl.style.borderColor='var(--accent)';});
+dropEl.addEventListener('dragleave',function(){dropEl.style.borderColor='';});
+dropEl.addEventListener('drop',function(e){
+e.preventDefault();dropEl.style.borderColor='';
+if(e.dataTransfer.files.length)loadFile(e.dataTransfer.files[0]);});
+fileInput.addEventListener('change',function(){
+if(fileInput.files.length)loadFile(fileInput.files[0]);});
+
+// artifacts.db has one table per artifact_type (real typed columns per
+// type, not one generic table with a JSON blob) -- so "pick a type" here
+// means "pick a table", and every column varies by table.
+function qi(name){return '"'+String(name).replace(/"/g,'""')+'"';}
+
+function fillTypes(names,counts){
+tableCounts=counts||{};
+typeSel.innerHTML='';
+allOpt=document.createElement('option');
+allOpt.value=ALL;allOpt.textContent='전체 검색';
+typeSel.appendChild(allOpt);
+names.forEach(function(t){
+var opt=document.createElement('option');
+opt.value=t;
+opt.textContent=counts&&counts[t]!=null?t+' ('+counts[t]+')':t;
+typeSel.appendChild(opt);});
+typeSel.value=ALL;state.type='';}
+
+function onDbLoaded(){
+if(!nativeMode)loaderEl.style.display='none';
+uiEl.style.display='';
+return dbQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+.then(function(r){
+var names=r.rows.map(function(row){return row[0];});
+if(!names.length){fillTypes([]);return;}
+// One statement rather than one COUNT per table. Measured on the 5.1GB
+// collection: 1.1s for all 111 tables in a single query, against 111
+// separate round trips to the analyzer for the same answer.
+var union=names.map(function(t){
+return "SELECT '"+String(t).replace(/'/g,"''")+"' AS t, COUNT(*) AS n FROM "+qi(t);}).join(' UNION ALL ');
+return dbQuery(union).then(function(cr){
+var counts={};
+cr.rows.forEach(function(row){counts[row[0]]=row[1];});
+fillTypes(names,counts);
+},function(){
+// A count that fails must not take the table list with it.
+fillTypes(names);});})
+.then(function(){return showAll();});}
+
+searchInput.placeholder=window.__reportSearch.hint('모든 테이블에서 검색 (Enter)');
+var busy=document.getElementById('explorer-busy');
+
+function td(text){var el=document.createElement('td');el.className='mono';el.textContent=text==null?'':String(text);return el;}
+
+function tableColumns(table){
+return dbQuery('SELECT * FROM '+qi(table)+' LIMIT 0').then(function(r){return r.columns;});}
+
+// Show a readable subset of columns inline (id + a few base fields, then
+// the rest); the row expands to every column via the detail view, so
+// nothing is actually hidden -- this just keeps the row from being an
+// unreadable wall of cells for wide tables.
+//
+// It takes the result's own columns rather than a table's, because the SQL
+// box returns whatever the statement selected and there may be no id.
+function renderRows(cols,rows){
+var hasId=cols.indexOf('id')>=0;
+var previewCols=cols.filter(function(c){return c!=='id';}).slice(0,6);
+var extra=cols.length>previewCols.length+(hasId?1:0);
+var span=previewCols.length+(hasId?1:0)+(extra?1:0);
+thead.innerHTML='';
+function th(text){var el=document.createElement('th');el.textContent=text;return el;}
+if(hasId)thead.appendChild(th('id'));
+previewCols.forEach(function(c){thead.appendChild(th(c));});
+if(extra)thead.appendChild(th('…'));
+tbody.innerHTML='';
+rows.forEach(function(row){
+var r=rowObj(cols,row);
+var tr=document.createElement('tr');
+tr.className='expandable';
+if(hasId)tr.appendChild(td(r.id));
+previewCols.forEach(function(c){tr.appendChild(td(r[c]));});
+if(extra)tr.appendChild(td('…'));
+
+var detailTr=document.createElement('tr');
+detailTr.className='detail-row';
+var detailTd=document.createElement('td');
+detailTd.colSpan=span;
+var pre=document.createElement('pre');
+pre.textContent=JSON.stringify(r,null,2);
+detailTd.appendChild(pre);
+detailTr.appendChild(detailTd);
+
+tr.addEventListener('click',function(){tr.classList.toggle('open');detailTr.classList.toggle('open');});
+tbody.appendChild(tr);
+tbody.appendChild(detailTr);});}
+
+function clearResults(){thead.innerHTML='';tbody.innerHTML='';pagerEl.innerHTML='';}
+
+// The SQL box: whatever was typed, run as written, no paging wrapped round
+// it. The analyzer caps the result at 5,000 rows and says when it did, so
+// a bare "SELECT * FROM fs_event" answers instead of hanging.
+function runFreeSQL(){
+sqlStatus.className='status';
+sqlStatus.textContent='실행 중…';
+return dbQuery(state.sql).then(function(r){
+renderRows(r.columns,r.rows);
+pagerEl.innerHTML='';
+sqlStatus.textContent='';
+metaEl.textContent=r.rows.length+'행'
++(r.truncated?' — 상한에서 잘렸습니다. LIMIT 으로 좁히십시오':'')
++(r.ms!=null?' · '+r.ms+'ms':'');
+},function(e){
+clearResults();
+metaEl.textContent='';
+sqlStatus.className='status err';
+sqlStatus.textContent=String(e&&e.message?e.message:e);});}
+
+function runQuery(){
+if(state.sql)return runFreeSQL();
+if(!state.type)return Promise.resolve();
+var table=qi(state.type);
+return tableColumns(state.type).then(function(cols){
+if(!cols.length){clearResults();state.total=0;renderPager();return;}
+
+var sw=window.__reportSearch.where(cols,state.search);
+var where=sw.sql,args=sw.args.slice();
+if(state.range){
+var te=window.__reportSearch.timeExpr(state.type,cols);
+if(te){where+=(where?' AND ':' WHERE ')+te+' BETWEEN ? AND ?';
+args.push(state.range.lo,state.range.hi);}}
+
+busy.innerHTML='<span class="spin"></span>조회 중…';
+return dbQuery('SELECT COUNT(*) FROM '+table+where,args).then(function(cr){
+state.total=cr.rows.length?cr.rows[0][0]:0;
+return dbQuery('SELECT * FROM '+table+where+' ORDER BY id LIMIT ? OFFSET ?',
+args.concat([state.size,state.page*state.size]));})
+.then(function(r){
+renderRows(r.columns,r.rows);
+renderPager();
+busy.textContent=state.total.toLocaleString()+'건'+(state.search?' (검색 결과)':'');});})
+.catch(function(e){
+clearResults();
+metaEl.textContent='조회 실패: '+String(e&&e.message?e.message:e);});}
+
+function renderPager(){
+var pages=Math.max(1,Math.ceil(state.total/state.size));
+if(state.page>=pages)state.page=pages-1;
+var start=state.total?state.page*state.size+1:0;
+var end=Math.min((state.page+1)*state.size,state.total);
+var h='<span class="pager-info">'+start+'-'+end+' of '+state.total+'</span>';
+h+='<span class="pager-btns">';
+h+='<button data-pg="prev"'+(state.page===0?' disabled':'')+'>&#8249; Prev</button>';
+h+='<span style="padding:0 8px">Page '+(state.page+1)+' / '+pages+'</span>';
+h+='<button data-pg="next"'+(state.page>=pages-1?' disabled':'')+'>Next &#8250;</button>';
+h+='</span>';
+pagerEl.innerHTML=h;
+pagerEl.querySelectorAll('button').forEach(function(b){
+b.addEventListener('click',function(){
+if(this.dataset.pg==='prev')state.page=Math.max(0,state.page-1);
+else state.page=Math.min(pages-1,state.page+1);
+runQuery();});});}
+
+/* ---- 기간 조회 ----
+
+   Two steps, not one. A period over every table at once answers with the
+   log and nothing else: measured on the 2026-11-09 collection, one hour
+   holds 22,324 rows and 98% of them are the three unified_log tables, so
+   a single merged result buries the six rows from recent_file and
+   install_log that an investigator is actually reading the period for.
+
+   Step one therefore asks only which tables have anything in the window,
+   as one statement over all of them -- 2.1s on the 5.1GB collection, and
+   the same 2.1s for a nine-day window as for a one-hour one, since it is
+   a full scan either way. Step two is a click on one of those tables,
+   which is the ordinary table view with the period carried into its
+   WHERE, and is as fast as any other table query.
+
+   What it cannot see is stated on screen rather than left to be
+   discovered: a table is in this query only if it has a time column, and
+   fs_event's is empty on every one of its rows because FSEvents carries
+   no per-record time. "No file activity in that window" is a conclusion
+   this filter must not be allowed to imply. */
+var RANGE_NOTE='기간 조회는 각 테이블의 시각 컬럼만 봅니다. '
++'FSEvents(fs_event)는 레코드마다 시각이 없어 여기에 잡히지 않으므로, '
++'이 기간에 파일 활동이 없었다는 뜻으로 읽으면 안 됩니다. '
++'unified_log 계열은 건수가 나머지를 압도합니다.';
+
+var rangeFrom=document.getElementById('range-from');
+var rangeTo=document.getElementById('range-to');
+var rangeStatus=document.getElementById('range-status');
+var rangeOn=document.getElementById('range-on');
+var rangeRun=document.getElementById('range-run');
+
+// datetime-local is read as the viewer's own local time, the same way the
+// timeline's filter above reads it; the database stores UTC.
+function rangeBounds(){
+if(!rangeFrom.value||!rangeTo.value)return null;
+function iso(v){return new Date(v).toISOString().replace(/\.\d{3}Z$/,'Z');}
+var lo=iso(rangeFrom.value),hi=iso(rangeTo.value);
+return lo<=hi?{lo:lo,hi:hi}:{lo:hi,hi:lo};}
+
+/* ---- 검색 ----
+
+   The list beside the search box decides where the search looks:
+   "전체 검색" at the top for every table, or one table by name. An
+   examiner typing "Tunnel" with var_log_shutdown_monitor selected used to
+   get "0-0 of 0" and no hint that the answer was in 29 other tables; now
+   the scope is the first thing in the list, and the default.
+
+   전체 검색 is two steps, the way the period filter already worked: which
+   tables have matches and how many, then a click to see one table's rows.
+   The period, switched on, is part of the same search -- a term, a period
+   or both narrow one list.
+
+   Searching every column of every table is a full scan, and on the 5.8GB
+   2026-11-18 collection that is about fifty seconds whatever the term.
+   Nearly all of it is six tables -- fs_event alone took 16s and the three
+   unified_log tables 27s between them -- while the 107 tables under 50,000
+   rows took 0.9s together. So tables are searched one at a time, smallest
+   first, and each match is listed the moment it is found: most of the
+   answer is on screen within a second, and the logs follow, each named
+   while it is being read so the wait has a reason attached.
+
+   That is why 전체 검색 runs on Enter or the button and never per
+   keystroke. One table filters as you type, as it always did -- that is
+   one query, not 114. Enter that only finishes composing a Hangul syllable
+   is not a search.
+
+   A new search abandons the old one: a query already sent still finishes,
+   but its answer is dropped (searchGen). Opening a table from the list
+   does not stop the search; its progress stays on the 전체 검색 entry,
+   and choosing that entry again shows the list without scanning again. */
+var searchGen=0;
+var search={key:null,hits:[],done:true,showing:false,t0:0,skipped:0,failed:[],range:null,text:''};
+
+function koCount(n){return n>=10000?Math.round(n/10000)+'만':Number(n).toLocaleString();}
+function searchLabel(){return search.text?'검색':'기간 조회';}
+function hitTotal(){var s=0;search.hits.forEach(function(x){s+=x[1];});return s;}
+function scopeAll(){return typeSel.value===ALL;}
+function searchKey(text,range){return text+'\u0001'+(range?range.lo+'\u0001'+range.hi:'');}
+
+function currentRange(){
+if(!(rangeOn&&rangeOn.checked))return {ok:true,range:null};
+var b=rangeBounds();
+return {ok:!!b,range:b};}
+
+function badRange(){rangeStatus.textContent='시작과 종료를 모두 입력하십시오.';return Promise.resolve();}
+
+// The 전체 검색 entry carries the search's progress, so it stays visible
+// from inside a table opened off the list.
+function setAllLabel(extra){if(allOpt)allOpt.textContent='전체 검색'+(extra?' · '+extra:'');}
+
+function setPlaceholder(){
+searchInput.placeholder=window.__reportSearch.hint(scopeAll()?'모든 테이블에서 검색 (Enter)':'이 테이블에서 검색');}
+
+function searchSummary(){
+var secs=((Date.now()-search.t0)/1000).toFixed(1);
+var parts=[];
+if(!search.done){
+parts.push('지금까지 '+search.hits.length+'개 테이블에서 '+hitTotal().toLocaleString()+'건 · '+secs+'초');
+}else if(search.hits.length){
+parts.push(search.hits.length+'개 테이블에서 '+hitTotal().toLocaleString()+'건 · '+secs+'초 — 테이블을 누르면 그 행만 봅니다');
+}else{
+parts.push('걸린 행이 없습니다 · '+secs+'초');}
+if(search.range){
+if(search.skipped)parts.push('시각 컬럼이 없어 기간으로 거를 수 없는 테이블 '+search.skipped+'개는 빠졌습니다');
+parts.push(RANGE_NOTE);}
+if(search.failed.length)parts.push('검색하지 못한 테이블 '+search.failed.length+'개: '+search.failed.join(' / '));
+return parts.join(' · ');}
+
+function pickRow(cells,onClick){
+var tr=document.createElement('tr');
+tr.className='range-pick';
+cells.forEach(function(v){var c=document.createElement('td');c.textContent=v;tr.appendChild(c);});
+tr.addEventListener('click',onClick);
+tbody.appendChild(tr);}
+
+function heads(names){
+names.forEach(function(t){var th=document.createElement('th');th.textContent=t;thead.appendChild(th);});}
+
+function renderSearchHits(){
+search.showing=true;
+typeSel.value=ALL;setPlaceholder();
+clearResults();
+heads(['테이블','걸린 행','전체 행']);
+search.hits.slice().sort(function(a,c){return c[1]-a[1]||(a[0]<c[0]?-1:1);}).forEach(function(x){
+var all=tableCounts[x[0]];
+pickRow([x[0],x[1].toLocaleString(),all!=null?Number(all).toLocaleString():''],
+function(){openTable(x[0],true);});});
+metaEl.textContent=searchSummary();}
+
+// 전체 with nothing to look for is the list of tables and their sizes --
+// a contents page, and quicker to scan than the dropdown.
+function renderDirectory(){
+search.showing=false;
+typeSel.value=ALL;setPlaceholder();
+clearResults();
+heads(['테이블','행 수']);
+var n=0;
+for(var i=0;i<typeSel.options.length;i++){
+var t=typeSel.options[i].value;
+if(t===ALL)continue;
+n++;
+(function(t){
+pickRow([t,tableCounts[t]!=null?Number(tableCounts[t]).toLocaleString():''],function(){openTable(t,false);});})(t);}
+busy.textContent=n+'개 테이블';
+metaEl.textContent=(nativeMode?NATIVE_NOTE+' ':'')
++'검색어를 넣고 Enter 를 누르면 모든 테이블에서 찾습니다. 한 테이블만 보려면 목록에서 고르십시오.';}
+
+// The big tables are named while they are read: they are the reason for
+// the wait, and a bare 109/114 standing still for sixteen seconds reads as
+// hung.
+function showProgress(table,i,n){
+var rows=Number(tableCounts[table])||0;
+setAllLabel(searchLabel()+' 중 '+i+'/'+n);
+if(!search.showing)return;
+busy.innerHTML='<span class="spin"></span>'+searchLabel()+' 중 '+i+'/'+n
++(rows>=50000?' · '+table+' ('+koCount(rows)+'행)':'');
+metaEl.textContent=searchSummary();}
+
+function finishSearch(){
+search.done=true;
+setAllLabel(search.hits.length+'개 테이블 · '+hitTotal().toLocaleString()+'건');
+if(!search.showing)return;
+busy.textContent=search.hits.length+'개 테이블';
+renderSearchHits();}
+
+// One table. From the hit list it shows exactly the rows that were
+// counted -- the list's term and period, put back in the box if they have
+// since been edited. From the dropdown it uses what is in the boxes now.
+function openTable(t,fromList){
+search.showing=false;
+typeSel.value=t;setPlaceholder();
+state.type=t;state.page=0;state.sql='';
+if(fromList){
+searchInput.value=search.text;
+state.search=search.text;state.range=search.range;
+}else{
+var cr=currentRange();
+state.search=searchInput.value.trim();state.range=cr.ok?cr.range:null;}
+return runQuery();}
+
+// 전체 검색 chosen: the list it last produced if the term and period are
+// unchanged, a fresh search if not, the table of contents when there is
+// nothing to look for.
+function showAll(){
+var text=searchInput.value.trim();
+var cr=currentRange();
+if(!cr.ok)return badRange();
+if(!text&&!cr.range){state.search='';state.range=null;renderDirectory();return Promise.resolve();}
+if(search.key===searchKey(text,cr.range)){
+busy.innerHTML=search.done?search.hits.length+'개 테이블':'<span class="spin"></span>'+searchLabel()+' 중…';
+renderSearchHits();
+return Promise.resolve();}
+return runSearchAll();}
+
+function runSearchAll(){
+var text=searchInput.value.trim();
+var cr=currentRange();
+if(!cr.ok)return badRange();
+var range=cr.range;
+rangeStatus.textContent='';
+state.search=text;state.range=range;state.sql='';state.page=0;
+var gen=++searchGen;
+if(!text&&!range){
+search={key:null,hits:[],done:true,showing:false,t0:0,skipped:0,failed:[],range:null,text:''};
+setAllLabel('');renderDirectory();
+return Promise.resolve();}
+search={key:searchKey(text,range),hits:[],done:false,showing:true,t0:Date.now(),skipped:0,failed:[],range:range,text:text};
+setAllLabel(searchLabel()+' 준비 중');
+busy.innerHTML='<span class="spin"></span>'+searchLabel()+' 준비 중…';
+renderSearchHits();
+return dbQuery("SELECT m.name AS tbl,p.name AS col FROM sqlite_master m "
++"JOIN pragma_table_info(m.name) p WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'")
+.then(function(r){
+if(gen!==searchGen)return;
+var cols={};
+r.rows.forEach(function(row){(cols[row[0]]=cols[row[0]]||[]).push(row[1]);});
+var order=Object.keys(cols).sort(function(a,c){
+return (Number(tableCounts[a])||0)-(Number(tableCounts[c])||0)||(a<c?-1:1);});
+var i=0;
+return new Promise(function(resolve){
+function next(){
+if(gen!==searchGen)return resolve();
+if(i>=order.length){finishSearch();return resolve();}
+var t=order[i++];
+var w=window.__reportSearch.where(cols[t],text);
+var where=w.sql,args=w.args.slice();
+if(range){
+var te=window.__reportSearch.timeExpr(t,cols[t]);
+if(!te){search.skipped++;return setTimeout(next,0);}
+where+=(where?' AND ':' WHERE ')+te+' BETWEEN ? AND ?';
+args.push(range.lo,range.hi);}
+showProgress(t,i,order.length);
+// setTimeout between tables, not a straight chain: in a browser the
+// database is sql.js, whose queries are synchronous, and without a turn
+// of the event loop nothing would be painted until the last table.
+dbQuery('SELECT COUNT(*) FROM '+qi(t)+where,args).then(function(cr2){
+if(gen!==searchGen)return resolve();
+var c=cr2.rows.length?Number(cr2.rows[0][0]):0;
+if(c>0){search.hits.push([t,c]);if(search.showing)renderSearchHits();}
+setTimeout(next,0);
+},function(e){
+if(gen!==searchGen)return resolve();
+search.failed.push(t+' ('+String(e&&e.message?e.message:e)+')');
+setTimeout(next,0);});}
+next();});})
+.catch(function(e){
+if(gen!==searchGen)return;
+busy.textContent='';
+metaEl.textContent='검색 실패: '+String(e&&e.message?e.message:e);});}
+
+// Enter, the button and 기간 조회 all mean "search where the list points".
+function runSearch(){
+if(scopeAll())return runSearchAll();
+var cr=currentRange();
+if(!cr.ok)return badRange();
+rangeStatus.textContent='';
+state.search=searchInput.value.trim();state.range=cr.range;state.page=0;state.sql='';
+return runQuery();}
+
+typeSel.addEventListener('change',function(){
+if(scopeAll())showAll();else openTable(typeSel.value,false);});
+
+var searchTimer;
+searchInput.addEventListener('input',function(){
+if(scopeAll())return;
+clearTimeout(searchTimer);
+busy.innerHTML='<span class="spin"></span>검색 중…';
+searchTimer=setTimeout(function(){
+state.search=searchInput.value.trim();state.page=0;state.sql='';runQuery();},250);});
+searchInput.addEventListener('keydown',function(e){
+if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
+e.preventDefault();clearTimeout(searchTimer);runSearch();});
+document.getElementById('explorer-search-run').addEventListener('click',function(){
+clearTimeout(searchTimer);runSearch();});
+
+// Unticking the box is how a period is cleared; there is no second
+// button for it, and nothing is filtered by a period the operator cannot
+// see switched on. Whatever is on screen is re-run without it.
+if(rangeOn){
+rangeRun.addEventListener('click',runSearch);
+rangeOn.addEventListener('change',function(){
+var on=rangeOn.checked;
+rangeFrom.disabled=rangeTo.disabled=rangeRun.disabled=!on;
+if(on)return;
+rangeFrom.value='';rangeTo.value='';
+rangeStatus.textContent='';
+runSearch();});}
+
+var NATIVE_NOTE='분석기가 artifacts.db 를 직접 조회합니다 — 파일을 불러오지 않으므로 크기 제한이 없습니다.';
+
+function runSQLFromBox(){
+var t=sqlText.value.trim();
+if(!t)return;
+state.sql=t;state.page=0;
+runQuery();}
+
+if(sqlText){
+document.getElementById('explorer-sql-run').addEventListener('click',runSQLFromBox);
+sqlText.addEventListener('keydown',function(e){
+if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runSQLFromBox();}});
+document.getElementById('explorer-sql-back').addEventListener('click',function(){
+state.sql='';state.page=0;sqlStatus.textContent='';sqlStatus.className='status';
+metaEl.textContent=nativeMode?NATIVE_NOTE:'';
+if(scopeAll())showAll();else runQuery();});}
+
+// Ask once whether the analyzer is behind this page. Anything other than a
+// JSON answer -- a 404 from a plain web server, a failed fetch from a
+// file:// report -- means the file picker and sql.js, exactly as before.
+window.__nativeReady=nativeQuery('SELECT 1').then(function(){
+nativeMode=true;
+// The artifact sections below use the same endpoint to show their whole
+// table instead of the rows baked into the HTML.
+window.__reportNative={query:nativeQuery};
+sqlBox.style.display='';
+metaEl.textContent=NATIVE_NOTE;
+// Nothing to load here: the analyzer answers the queries itself.
+dropEl.style.display='none';
+return onDbLoaded().then(function(){return true;});
+},function(){/* report is a file on its own -- sql.js path, unchanged */
+return false;});
+})();
+</script>
+
+<script>
+/* Live artifact tables.
+
+   Each artifact section is rendered with its first 200 rows baked into the
+   HTML. On a real collection that is a rounding error -- fs_event holds
+   3,023,725 rows, so the section showed 0.007% of it, and the page search
+   over those rows answered "not found" for things that are in the
+   database. Reaching the rest meant copying the SQL under the section into
+   the DB Explorer at the bottom of the page, which could not open a
+   multi-GB artifacts.db anyway.
+
+   Inside the analyzer the whole table is one query away, so the section
+   shows the real table: paged over every row, and searched in SQL rather
+   than across whatever happens to be on screen. Loading waits for the
+   section to be opened, because they all start collapsed.
+
+   Nothing here is template-generated. It reads the artifact type from the
+   section heading and the column names from the table's own <thead>, and
+   leaves a section alone whenever those are not real columns -- the mail
+   bodies table labels its columns From/To/Subject/Body, and the photos
+   tables add a 파일 link column. An unrecognised section keeps the static
+   rows it was rendered with, so the failure mode is the old behaviour. */
+(function(){
+if(!window.__nativeReady)return;
+
+function qi(n){return '"'+String(n).replace(/"/g,'""')+'"';}
+
+window.__nativeReady.then(function(native){
+if(!native||!window.__reportNative)return;
+var q=window.__reportNative.query;
+
+return q("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+.then(function(r){
+var known={};
+r.rows.forEach(function(row){known[row[0]]=true;});
+document.querySelectorAll('.section-header h2').forEach(function(h2){
+var type=h2.textContent.trim();
+if(!known[type])return;
+var body=h2.parentNode.nextElementSibling;
+if(!body||!body.classList.contains('section-body'))return;
+var table=body.querySelector('table');
+if(!table)return;
+consider(q,type,h2.parentNode,body,table);});
+
+// Second pass: the "원본 테이블 ... 전체 조회 SQL" blocks. These sit in
+// sections the pass above cannot touch -- the iCloud groups are headed
+// "동기화됨 (N · M)" rather than a table name and lead with a 파일
+// column -- and they are the ones that actually said to copy the query
+// into the DB Explorer at the bottom of the page. They carry a complete
+// statement, so it is run where it is written instead.
+//
+// The artifact sections' own blocks are a sqlite3 transcript, starting
+// with the command rather than a verb, so testing for SELECT is what
+// separates the runnable ones from the rest.
+document.querySelectorAll('details.sql-src').forEach(function(d){
+if(d.style.display==='none')return; // its section already went live
+var pre=d.querySelector('pre.sql');
+if(!pre)return;
+var stmts=statements(pre.textContent);
+if(!stmts.length||!stmts.every(function(s){return /^select\b/i.test(s.sql);}))return;
+mountBlock(q,d,stmts);});
+});
+});
+
+// statements splits a block into the statements it holds, keeping the
+// leading "-- ..." lines of each as a note. A block is not always one
+// query: the iCloud one selects the synced files and then, under a comment
+// saying where failures are recorded, the errors beside them.
+function statements(text){
+return text.split(/;\s*/).map(function(s){return s.trim();}).filter(Boolean)
+.map(function(s){
+var lines=s.split('\n'),note=[];
+while(lines.length&&/^\s*--/.test(lines[0]))note.push(lines.shift().replace(/^\s*--\s?/,''));
+return {note:note.join(' '),sql:lines.join('\n').trim()};})
+.filter(function(x){return x.sql;});}
+
+// mountBlock replaces a "copy this into the DB Explorer" block with the
+// result of running it -- one table per statement.
+function mountBlock(q,details,stmts){
+var pre=details.querySelector('pre.sql');
+var how=details.querySelector('.sql-how');
+var summary=details.querySelector('summary');
+var hosts=stmts.map(function(s){
+var host=document.createElement('div');
+if(s.note){
+var n=document.createElement('div');
+n.className='section-note';
+n.textContent=s.note;
+host.appendChild(n);}
+return host;});
+
+// The section around the block starts collapsed, so a query costs
+// nothing until the reader opens it.
+var sec=details.closest('.section-body');
+var head=sec?sec.previousElementSibling:null;
+function lazy(run){
+if(!head||!head.classList.contains('section-header')){run();return;}
+if(!head.classList.contains('collapsed')){run();return;}
+head.addEventListener('click',function(){
+if(!head.classList.contains('collapsed'))run();});}
+
+var pending=stmts.length,mounted=0;
+stmts.forEach(function(s,i){
+mountQuery(q,hosts[i],s.sql,lazy,function(ok){
+if(ok)mounted++;
+if(--pending)return;
+if(!mounted)return; // nothing ran: leave the block exactly as it was
+if(pre)pre.style.display='none';
+if(how)how.style.display='none';
+if(summary)summary.innerHTML=summary.innerHTML.replace(/전체 조회 SQL/,'전체 보기');
+// The line above the block sends the reader to a query that is no
+// longer where the rest of the rows are.
+var lead=details.previousElementSibling;
+if(lead&&lead.classList.contains('section-note')){
+lead.textContent=lead.textContent
+.replace(/아래 쿼리로 조회\s*\(아래 원본 표도 상위 [\d,]+건만 보여줍니다\)/,'아래 전체 보기에 있습니다')
+.replace(/아래 쿼리로 조회/,'아래 전체 보기에 있습니다');}
+details.open=true;
+hosts.forEach(function(h){details.appendChild(h);});});});}
+
+// mountQuery renders one statement into host as a paged, searchable table.
+// The statement is wrapped rather than rewritten -- SELECT * FROM (<it>) --
+// so its own ordering, joins and filters stand and nothing here has to
+// understand what it selects.
+function mountQuery(q,host,sql,lazy,done){
+var sub=' FROM ('+sql+')';
+q('SELECT *'+sub+' LIMIT 0').then(function(probe){
+var cols=probe.columns;
+if(!cols.length){done(false);return;}
+
+var bar=document.createElement('div');
+bar.className='live-bar';
+var input=document.createElement('input');
+input.type='text';
+var info=document.createElement('span');
+info.className='live-info';
+input.placeholder=window.__reportSearch.hint('이 결과 안에서 검색');
+bar.appendChild(input);bar.appendChild(info);
+var table=document.createElement('table');
+table.className='mono';
+var thead=document.createElement('thead');
+var htr=document.createElement('tr');
+cols.forEach(function(c){var th=document.createElement('th');th.textContent=c;htr.appendChild(th);});
+thead.appendChild(htr);
+var tbody=document.createElement('tbody');
+table.appendChild(thead);table.appendChild(tbody);
+var pager=document.createElement('div');
+pager.className='pager';
+host.appendChild(bar);host.appendChild(table);host.appendChild(pager);
+
+var st={page:0,size:100,total:0,search:''};
+
+function where(){return window.__reportSearch.where(cols,st.search);}
+
+function load(){
+var w=where();
+info.innerHTML='<span class="spin"></span>조회 중…';
+return q('SELECT COUNT(*)'+sub+w.sql,w.args).then(function(c){
+st.total=c.rows.length?c.rows[0][0]:0;
+return q('SELECT *'+sub+w.sql+' LIMIT ? OFFSET ?',w.args.concat([st.size,st.page*st.size]));})
+.then(function(r){
+tbody.innerHTML='';
+r.rows.forEach(function(row){
+var tr=document.createElement('tr');
+row.forEach(function(v){
+var td=document.createElement('td');
+td.className='truncate mono';
+td.textContent=v==null?'':String(v);
+tr.appendChild(td);});
+tbody.appendChild(tr);});
+var pages=Math.max(1,Math.ceil(st.total/st.size));
+if(st.page>=pages)st.page=pages-1;
+pager.innerHTML='<span class="pager-info">'+(st.total?st.page*st.size+1:0)+'-'
++Math.min((st.page+1)*st.size,st.total)+' of '+st.total.toLocaleString()+'</span>'
++'<span class="pager-btns"><button data-pg="prev"'+(st.page===0?' disabled':'')+'>&#8249; Prev</button>'
++'<span style="padding:0 8px">Page '+(st.page+1)+' / '+pages+'</span>'
++'<button data-pg="next"'+(st.page>=pages-1?' disabled':'')+'>Next &#8250;</button></span>';
+pager.querySelectorAll('button[data-pg]').forEach(function(b){
+b.addEventListener('click',function(){
+st.page=this.dataset.pg==='prev'?Math.max(0,st.page-1):Math.min(pages-1,st.page+1);
+load();});});
+info.textContent=st.total.toLocaleString()+'건'+(st.search?' (검색 결과)':'');})
+.catch(function(e){info.textContent='조회 실패: '+String(e&&e.message?e.message:e);});}
+
+var timer;
+input.addEventListener('input',function(){
+clearTimeout(timer);
+info.innerHTML='<span class="spin"></span>검색 중…';
+timer=setTimeout(function(){st.search=input.value;st.page=0;load();},300);});
+
+var loaded=false;
+lazy(function(){if(loaded)return;loaded=true;load();});
+done(true);
+},function(){done(false);});}
+
+function consider(q,type,header,body,table){
+var ths=[].slice.call(table.querySelectorAll('thead th'));
+if(ths.length<2||ths[0].textContent.trim()!=='시각')return;
+var cols=ths.slice(1).map(function(th){return th.textContent.trim();});
+q('SELECT * FROM '+qi(type)+' LIMIT 0').then(function(r){
+var real=r.columns;
+var ok=cols.length>0&&cols.every(function(c){return real.indexOf(c)>=0;});
+if(!ok)return; // labelled columns, not real ones -- leave the section as it is
+activate(q,type,header,body,table,cols,real);},function(){});}
+
+function activate(q,type,header,body,table,cols,real){
+// The static pager measured 200 rows; its buttons would page a table it no
+// longer owns.
+var old=body.querySelector('.pager');
+if(old)old.parentNode.removeChild(old);
+table.removeAttribute('data-page-size');
+
+var timeExpr=window.__reportSearch.timeExpr(type,real)||"''";
+var order=real.indexOf('id')>=0?' ORDER BY id':'';
+
+var bar=document.createElement('div');
+bar.className='live-bar';
+var input=document.createElement('input');
+input.type='text';
+var info=document.createElement('span');
+info.className='live-info';
+input.placeholder=window.__reportSearch.hint('이 표 전체에서 검색');
+bar.appendChild(input);bar.appendChild(info);
+table.parentNode.insertBefore(bar,table);
+var pager=document.createElement('div');
+pager.className='pager';
+table.parentNode.insertBefore(pager,table.nextSibling);
+
+// "상위 200건만 표시" stops being true the moment the table goes live.
+var note=body.querySelector('.section-note');
+if(note)note.textContent=note.textContent.replace(/\s*·\s*상위\s*[\d,]+건만 표시/,'');
+
+// So does "전체 N건 조회 SQL", which exists to send the reader off to a
+// terminal for the rows the section could not show. Hidden rather than
+// removed, and only in the sections that did go live -- one that stayed
+// static still needs it.
+body.querySelectorAll('details.sql-src').forEach(function(d){d.style.display='none';});
+
+var st={page:0,size:100,total:0,search:'',loaded:false};
+var tbody=table.querySelector('tbody');
+
+function where(){return window.__reportSearch.where(real,st.search);}
+
+function load(){
+var w=where();
+info.innerHTML='<span class="spin"></span>조회 중…';
+return q('SELECT COUNT(*) FROM '+qi(type)+w.sql,w.args).then(function(c){
+st.total=c.rows.length?c.rows[0][0]:0;
+return q('SELECT '+timeExpr+' AS t,'+cols.map(qi).join(',')+' FROM '+qi(type)+w.sql+order+' LIMIT ? OFFSET ?',
+w.args.concat([st.size,st.page*st.size]));})
+.then(function(r){render(r.rows);renderPager();
+info.textContent=st.total.toLocaleString()+'건'+(st.search?' (검색 결과)':'')+' · 전체 조회';})
+.catch(function(e){info.textContent='조회 실패: '+String(e&&e.message?e.message:e);});}
+
+function render(rows){
+tbody.innerHTML='';
+rows.forEach(function(row){
+var tr=document.createElement('tr');
+var t=document.createElement('td');
+t.className='mono';t.style.whiteSpace='nowrap';
+if(row[0]==null||row[0]===''){
+var s=document.createElement('span');
+s.style.color='var(--text-muted)';s.textContent='시각 불명';t.appendChild(s);}
+else t.textContent=row[0];
+tr.appendChild(t);
+for(var i=1;i<row.length;i++){
+var td=document.createElement('td');
+td.className='truncate mono';
+td.textContent=row[i]==null?'':String(row[i]);
+tr.appendChild(td);}
+tbody.appendChild(tr);});}
+
+function renderPager(){
+var pages=Math.max(1,Math.ceil(st.total/st.size));
+if(st.page>=pages)st.page=pages-1;
+var start=st.total?st.page*st.size+1:0;
+var end=Math.min((st.page+1)*st.size,st.total);
+pager.innerHTML='<span class="pager-info">'+start+'-'+end+' of '+st.total.toLocaleString()+'</span>'
++'<span class="pager-btns">'
++'<button data-pg="prev"'+(st.page===0?' disabled':'')+'>&#8249; Prev</button>'
++'<span style="padding:0 8px">Page '+(st.page+1)+' / '+pages+'</span>'
++'<button data-pg="next"'+(st.page>=pages-1?' disabled':'')+'>Next &#8250;</button>'
++'</span>';
+pager.querySelectorAll('button[data-pg]').forEach(function(b){
+b.addEventListener('click',function(){
+st.page=this.dataset.pg==='prev'?Math.max(0,st.page-1):Math.min(pages-1,st.page+1);
+load();});});}
+
+var timer;
+input.addEventListener('input',function(){
+clearTimeout(timer);
+info.innerHTML='<span class="spin"></span>검색 중…';
+timer=setTimeout(function(){st.search=input.value;st.page=0;load();},300);});
+
+function first(){if(st.loaded)return;st.loaded=true;load();}
+if(!header.classList.contains('collapsed'))first();
+header.addEventListener('click',function(){
+if(!header.classList.contains('collapsed'))first();});}
+})();
+</script>
+
+<script>
+/* Draggable column widths.
+   Applied to every table with a header row. Widths are set on the <th> and
+   the table switches to fixed layout on first drag, so a change to one
+   column doesn't reflow the rest. Nothing is persisted: this is a viewing
+   aid, and a report that reopened with someone else's column widths would
+   be more surprising than helpful. */
+(function(){
+  function widthOf(th){ return th.getBoundingClientRect().width; }
+
+  /* Setting a width on the <th> alone does not shrink a column here.
+     These tables are display:block so they can scroll (see the table rule
+     in the stylesheet), and a block box is not a table box, so
+     table-layout:fixed is ignored and every cell falls back to sizing
+     itself to its content -- which is why a column refused to go below the
+     width of its longest value. The width has to be forced on the data
+     cells too, with overflow clipped, or the content keeps propping the
+     column open. */
+  function applyWidth(cell, px){
+    cell.style.width = px;
+    cell.style.minWidth = px;
+    cell.style.maxWidth = px;
+    cell.style.overflow = 'hidden';
+    cell.style.textOverflow = 'ellipsis';
+    cell.style.whiteSpace = 'nowrap';
+  }
+
+  function setColumnWidth(table, colCount, idx, w){
+    var px = w + 'px';
+    var head = table.tHead;
+    if (head && head.rows.length && head.rows[0].cells[idx]) {
+      applyWidth(head.rows[0].cells[idx], px);
+    }
+    for (var b = 0; b < table.tBodies.length; b++) {
+      var rows = table.tBodies[b].rows;
+      for (var r = 0; r < rows.length; r++) {
+        // Detail rows use a single colspan cell, so index i is not the same
+        // column there; touching it would resize the wrong thing.
+        if (rows[r].cells.length !== colCount) continue;
+        applyWidth(rows[r].cells[idx], px);
+      }
+    }
+  }
+
+  function initTable(table){
+    var head = table.tHead;
+    if (!head || !head.rows.length) return;
+    var ths = Array.prototype.slice.call(head.rows[0].cells);
+    if (ths.length < 2) return;
+    var colCount = ths.length;
+
+    ths.forEach(function(th, idx){
+      if (idx === ths.length - 1) return;   // last column takes the slack
+      if (th.querySelector('.col-resize')) return;
+      var handle = document.createElement('div');
+      handle.className = 'col-resize';
+      handle.title = '드래그하여 열 너비 조정';
+      th.appendChild(handle);
+
+      handle.addEventListener('click', function(e){ e.stopPropagation(); });
+      handle.addEventListener('mousedown', function(e){
+        e.preventDefault();
+        e.stopPropagation();   // don't trigger the sort handler on the th
+        // Freeze every current width first, so the table doesn't visibly
+        // rearrange under the cursor on the first drag.
+        if (!table.classList.contains('resizable')) {
+          ths.forEach(function(t, i){ setColumnWidth(table, colCount, i, Math.round(widthOf(t))); });
+          table.classList.add('resizable');
+        }
+        var startX = e.pageX;
+        var startW = widthOf(th);
+        handle.classList.add('dragging');
+        document.body.classList.add('col-resizing');
+
+        // Re-styling every cell in a column on each mousemove is enough work
+        // to stutter on a 200-row preview, so it is coalesced to one write
+        // per animation frame.
+        var pending = null, frame = 0;
+        function flush(){
+          frame = 0;
+          if (pending !== null) setColumnWidth(table, colCount, idx, pending);
+        }
+        function onMove(ev){
+          pending = Math.max(24, startW + (ev.pageX - startX));
+          if (!frame) frame = requestAnimationFrame(flush);
+        }
+        function onUp(){
+          if (frame) { cancelAnimationFrame(frame); flush(); }
+          handle.classList.remove('dragging');
+          document.body.classList.remove('col-resizing');
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+        }
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+    });
+  }
+
+  function initAll(){ document.querySelectorAll('table').forEach(initTable); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAll);
+  } else {
+    initAll();
+  }
+  // Sections render collapsed; their tables are laid out only once opened,
+  // so widths measured before that would all be zero.
+  document.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('.section-header')) setTimeout(initAll, 0);
+  });
+})();
+</script>
+</body>
+</html>
