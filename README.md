@@ -3,6 +3,7 @@
 > **Origin and modification notice**
 > This project is based on [triagectl](https://github.com/plonxyz/triagectl) by plonxyz, distributed under the GNU General Public License v3.0.
 > It has been modified by PLAINBIT Co., Ltd. in 2026 (macOS anti-forensics detection: collector/analyzer split, anti-forensic tool signatures, evidence-class scoring, and behavior timeline reconstruction).
+> This project was created with the help of generative AI(Claude).
 > The modified version is distributed under the same license (GPL-3.0). See [License](#license).
 
 
